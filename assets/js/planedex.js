@@ -435,7 +435,13 @@
     return { play: play, stop: idle };
   })();
 
+  /* The readout is switched off for now (the morning-report task no longer
+     records it). Set this to true to bring the play buttons back; days that
+     already have a stored readout will play again. */
+  var VOICE_ON = false;
+
   function voiceButton(day, at, cls, text) {
+    if (!VOICE_ON) return '';
     return '<button class="voice-btn' + (cls ? ' ' + cls : '') + '" type="button" data-day="' + esc(day) + '" data-v="' + esc(at || '') + '">' + esc(text) + '</button>';
   }
 

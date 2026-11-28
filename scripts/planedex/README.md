@@ -46,6 +46,12 @@ usual push.
 
 ### The captain's readout
 
+**Switched off for now.** The morning-report task no longer records a
+readout (it only writes the text), and the play buttons are hidden by
+`VOICE_ON = false` in `assets/js/planedex.js`. To bring it back, set that to
+`true` and put the readout step (below) back into the task. Readouts already
+stored in the `voice` table play again as soon as the flag is on.
+
 Each report can be played aloud by "the captain" (an airline-pilot voice
 from ElevenLabs), with a cabin chime first. Right after writing the report,
 the same scheduled task records it through Claude's ElevenLabs connection
