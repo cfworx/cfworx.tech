@@ -89,8 +89,10 @@ Azure Virtual Desktop → **Host pools** → **Create**
   is Microsoft's recommendation. Standard turns them off.
 - **Don't open inbound ports.** Session hosts connect out to AVD
   (reverse connect), so users never reach them directly. The course's
-  public RDP, HTTP, and HTTPS just expose two VMs to the internet.
-  Microsoft says to pick **No**.
+  RDP, HTTP, and HTTPS rules open those ports in the NSG. The wizard
+  doesn't give the VMs public IPs, so today that's only reachable from
+  the VNet, but it's a rule nobody needs and one public IP away from
+  the internet. Microsoft says to pick **No**.
 - **Specify domain or unit**: No doesn't skip the join, as the course
   says. It joins the domain from the domain join UPN's suffix. Yes
   lets you type the domain and an OU path. Without an OU they land in
@@ -137,7 +139,8 @@ subscribes with the user's UPN.
   [windows.cloud.microsoft](https://windows.cloud.microsoft).
 - **Two sign-ins** for an AD-joined host, as in the course: one to
   Entra ID for the feed, one to Windows on the session host. Single
-  sign-on can remove the second.
+  sign-on can remove the second, but only on Entra joined or hybrid
+  joined hosts.
 
 ## When it doesn't work
 
