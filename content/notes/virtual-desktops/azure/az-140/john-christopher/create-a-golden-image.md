@@ -186,7 +186,8 @@ VM → **Capture**:
   ([portal post](/notes/virtual-desktops/azure/az-140/john-christopher/create-host-pools-session-hosts-portal/#session-hosts)).
 - **Updating**: new VM from the final snapshot, patch it, snapshot,
   Sysprep, capture as the next version, then replace the session
-  hosts with drain mode and redeploy.
+  hosts with drain mode and redeploy
+  ([modifying the image](/notes/virtual-desktops/azure/az-140/john-christopher/modify-a-session-host-image/)).
 - **Automating all of it**: AVD's **custom image templates**, built on
   Azure VM Image Builder, start from a source image, run built-in
   scripts (language packs, time zone redirection, Storage Sense off,
