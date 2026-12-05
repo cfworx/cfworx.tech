@@ -11,3 +11,7 @@ desktop.ini
 
 # scratch folder for files set aside during cleanup
 /_to_delete/
+
+# Signal watch: private home-station tooling, kept out of the public repo.
+# Remove this line to publish it like scripts/planedex/.
+/scripts/signals/
