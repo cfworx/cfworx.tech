@@ -445,12 +445,16 @@
           entries.push({ title: t, year: y, season: 0, owned: owned.get(titleKey(t) + '|' + (y || '')) || [] });
         });
       }
+      /* The wish list: single films wanted outright, not part of a series.
+         A film leaves it once it's in the collection. */
+      var wish = c.wish === true;
+      if (wish) { entries = entries.filter(function (e) { return !e.owned.length; }); }
       if (!entries.length) { return; }
       var have = entries.filter(function (e) { return e.owned.length; }).length;
       /* A show counts as started once it's in the collection, even before
          any of its seasons have finished copying. */
-      var started = have > 0 || (tv && shows.length > 0);
-      var set = { name: String(c.name), tv: tv, entries: entries, have: have, missing: entries.length - have, started: started };
+      var started = wish || have > 0 || (tv && shows.length > 0);
+      var set = { name: String(c.name), tv: tv, wish: wish, entries: entries, have: have, missing: entries.length - have, started: started };
       sets.push(set);
 
       if (started && set.missing) {
@@ -465,6 +469,7 @@
 
   /* Series names A to Z, ignoring a leading "The". */
   function setOrder(a, b) {
+    if (!!a.wish !== !!b.wish) { return a.wish ? -1 : 1; }   /* the wish list leads */
     return titleKey(a.name).localeCompare(titleKey(b.name), 'en', { numeric: true });
   }
 
@@ -1075,7 +1080,7 @@
         '<p class="hunt-intro" id="hunt-none" hidden>No series on the list matches that.</p>';
       hunting.forEach(function (x) {
         html += '<section class="group hunt-set" data-set-words="' + esc(setWords(x)) + '"><h2>' + esc(x.name) +
-          '<span class="set-count">' + x.have + ' of ' + x.entries.length + (x.tv ? ' seasons' : '') + '</span></h2>' +
+          '<span class="set-count">' + (x.wish ? x.missing + ' to find' : x.have + ' of ' + x.entries.length + (x.tv ? ' seasons' : '')) + '</span></h2>' +
           '<ul class="shelf">' + setRows(x) + '</ul></section>';
       });
     } else {
@@ -1200,8 +1205,8 @@
       it = hunt[0].item;
       var set = it.set;
       v = verdictMark(ICON.plus) + '<div class="verdict-text"><h2>On your hunt list</h2>' +
-        '<p>You don\u2019t own ' + titleWithYear(it) + ' yet. You have ' + set.have + ' of the ' + set.entries.length + ' ' +
-        esc(set.name) + (set.tv ? ' seasons' : ' films') + '.</p></div>';
+        '<p>You don\u2019t own ' + titleWithYear(it) + ' yet. ' + (set.wish ? 'It\u2019s on your wish list.' :
+        'You have ' + set.have + ' of the ' + set.entries.length + ' ' + esc(set.name) + (set.tv ? ' seasons' : ' films') + '.') + '</p></div>';
     } else if ((pick = pickHits(q)).length) {
       /* Not owned, and a staff pick for you. */
       mood = 'is-pick';
@@ -1601,8 +1606,12 @@
       status = 'On your hunt list';
       var entry = set.entries.find(function (x) { return x.title === it.title; });
       coverHtml = entry ? entryCover(entry, 'Wanted', 'cover-wanted') : cover(it.title, it.year, 'Wanted', 'cover-wanted');
-      facts += '<dt>Series</dt><dd>' + esc(set.name) + '</dd>';
-      facts += '<dt>You have</dt><dd>' + set.have + ' of ' + set.entries.length + (set.tv ? ' seasons' : ' films') + '</dd>';
+      if (set.wish) {
+        facts += '<dt>List</dt><dd>' + esc(set.name) + '</dd>';
+      } else {
+        facts += '<dt>Series</dt><dd>' + esc(set.name) + '</dd>';
+        facts += '<dt>You have</dt><dd>' + set.have + ' of ' + set.entries.length + (set.tv ? ' seasons' : ' films') + '</dd>';
+      }
     } else {
       status = 'Staff pick';
       coverHtml = cover(it.title, it.year, 'Staff pick', 'cover-pick');

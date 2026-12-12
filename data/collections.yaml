@@ -17,9 +17,16 @@
 #           Seasons owned come from the "seasons" field in dvds.yaml.
 #           Optional names: ["...", ...] gives each season its title
 #           (Season 1: Indigo League). Posters: <show>-season-<n>.jpg
+#   wish    true for the Wish list: single films wanted outright. It
+#           leads the Hunt list, and a film drops off once it's owned.
 #
 # Only films that are already out are listed; add new ones as they're
 # released.
+
+- name: "Wish list"
+  wish: true
+  films:
+    - { title: "What Dreams May Come", year: 1998 }
 
 - name: "101 Dalmatians (animated)"
   films:
