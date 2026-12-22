@@ -25,7 +25,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{{ .Title }} · {{ site.Title }}</title>
+<title>{{ partial "title.html" . }}</title>
 {{- $desc := partial "meta-desc.html" . }}
 <meta name="description" content="{{ $desc }}">
 <meta name="color-scheme" content="light dark">
@@ -37,6 +37,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="{{ .Permalink }}">
 <meta property="og:image" content="{{ "og-card.png" | absURL }}">
+{{- partial "jsonld.html" . }}
 <link rel="manifest" href="/tools/planedex/manifest.webmanifest">
 <link rel="icon" href="/tools/planedex/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/tools/planedex/apple-touch-icon.png">
@@ -47,23 +48,23 @@
 {{- /* The live Spokane sky. Not deferred: it picks the day or night theme
        from the real sun before the first paint (there's no theme button). */}}
 {{- with resources.Get "js/planedex-sky.js" }}
-{{- $js := . | minify | fingerprint }}
+{{- $js := . | js.Build (dict "minify" true "target" "es2018") | fingerprint }}
 <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>
 {{- end }}
 {{- with resources.Get "css/planedex.css" }}
-{{- $css := . | fingerprint }}
+{{- $css := . | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
 {{- end }}
 {{- with resources.Get "js/planedex-sprites.js" }}
-{{- $js := . | fingerprint }}
+{{- $js := . | js.Build (dict "minify" true "target" "es2018") | fingerprint }}
 <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
 {{- end }}
 {{- with resources.Get "js/planedex-badges.js" }}
-{{- $js := . | fingerprint }}
+{{- $js := . | js.Build (dict "minify" true "target" "es2018") | fingerprint }}
 <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
 {{- end }}
 {{- with resources.Get "js/planedex.js" }}
-{{- $js := . | fingerprint }}
+{{- $js := . | js.Build (dict "minify" true "target" "es2018") | fingerprint }}
 <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
 {{- end }}
 </head>

@@ -102,15 +102,15 @@
 <meta name="apple-mobile-web-app-title" content="DVDs">
 <link rel="preload" href="/fonts/archivo-2.001.woff2" as="font" type="font/woff2" crossorigin>
 {{- with resources.Get "js/theme.js" }}
-{{- $js := . | fingerprint }}
+{{- $js := . | js.Build (dict "minify" true "target" "es2018") | fingerprint }}
 <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>
 {{- end }}
 {{- with resources.Get "css/dvds.css" }}
-{{- $css := . | fingerprint }}
+{{- $css := . | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
 {{- end }}
 {{- with resources.Get "js/dvds.js" }}
-{{- $js := . | fingerprint }}
+{{- $js := . | js.Build (dict "minify" true "target" "es2018") | fingerprint }}
 <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
 {{- end }}
 </head>

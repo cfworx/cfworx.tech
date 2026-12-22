@@ -85,6 +85,10 @@
     });
   }
 
+  /* Title order: "Rocky 2" before "Rocky 10". One collator for the whole
+     list; asking for a new one per comparison is ten times slower. */
+  var inOrder = new Intl.Collator('en', { numeric: true }).compare;
+
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
 
   function readStore(key, fallback) {
@@ -324,7 +328,7 @@
     locationsPresent = Array.from(seen.keys()).sort(function (a, b) {
       if (!a) { return 1; }
       if (!b) { return -1; }
-      return a.localeCompare(b, 'en', { numeric: true });
+      return inOrder(a, b);
     }).map(function (k) { return { key: k, label: k ? locLabel(seen.get(k)) : 'No location' }; });
 
     buildSets();
@@ -470,7 +474,7 @@
   /* Series names A to Z, ignoring a leading "The". */
   function setOrder(a, b) {
     if (!!a.wish !== !!b.wish) { return a.wish ? -1 : 1; }   /* the wish list leads */
-    return titleKey(a.name).localeCompare(titleKey(b.name), 'en', { numeric: true });
+    return inOrder(titleKey(a.name), titleKey(b.name));
   }
 
   function huntingSets() {
@@ -646,7 +650,7 @@
   }
 
   function byTitle(a, b) {
-    return a.sortKey.localeCompare(b.sortKey, 'en', { numeric: true }) || (a.year || 0) - (b.year || 0);
+    return inOrder(a.sortKey, b.sortKey) || (a.year || 0) - (b.year || 0);
   }
 
   function hasWanted(it, want) {
@@ -934,7 +938,7 @@
       if (x !== y) {
         if (!x) { return 1; }
         if (!y) { return -1; }
-        return x.localeCompare(y, 'en', { numeric: true });
+        return inOrder(x, y);
       }
       return byTitle(a, b);
     }
