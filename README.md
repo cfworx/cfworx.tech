@@ -19,6 +19,8 @@ hugo --gc                        # build into public/
 node scripts/win98/preview.mjs   # http://localhost:8098
 ```
 
+It follows the redirects from old addresses, too.
+
 Nothing goes live until it is pushed to `main` on GitHub (see DEPLOY.md).
 
 ## Where things are
@@ -31,16 +33,18 @@ Nothing goes live until it is pushed to `main` on GitHub (see DEPLOY.md).
 | Desktop icons | `layouts/partials/desktop-items.html` (one line per icon; also feeds search) |
 | Start menu | `layouts/partials/start-menu.html` |
 | The wizard's pop-up lines | `assets/js/wizard.js` (the list at the top) |
-| My Computer's picture | `static/images/my-computer.png` |
+| My Computer's picture | `assets/images/my-computer.png` |
 | Windows, toolbar, folder tree | `layouts/partials/win/` |
-| Find, Run, Help, Shut Down, Display | `layouts/partials/dialogs.html` |
-| The desktop's look | `assets/css/win98.css` (chrome), `assets/css/content.css` (reading) |
+| Find, Run, Help, Shut Down, Display, the Explorer menus | `layouts/partials/dialogs.html` |
+| The desktop's look | `assets/css/win98.css` (chrome), `content.css` (reading), `programs.css` (pop-up windows), `games.css` |
 | The phone layout | "Small screens" near the end of `assets/css/win98.css` |
-| The desktop's behaviour | `assets/js/desktop.js` (windows, menus, search, right-click menus) |
-| Screen savers, start-up screen | `assets/js/extras.js` |
+| The desktop's behaviour | `assets/js/desktop.js` (windows, menus, search) |
+| Pop-up windows, right-click menus | `assets/js/programs.js`, fetched the first time one is wanted |
+| Screen savers, start-up screen | `assets/js/savers.js`, `assets/js/boot.js` |
+| Page titles and descriptions for search engines | `layouts/partials/title.html`, `meta-desc.html` |
 | The game player and its on-screen pad | `assets/js/dosplayer.js`, `layouts/games/dos.html` |
-| Wallpaper | `static/images/wallpaper.png` |
-| Icons | `static/icons/`, drawn by `scripts/win98/make_icons.py` |
+| Wallpaper | `assets/images/wallpaper.webp` |
+| Icons | `assets/icons/`, drawn by `scripts/win98/make_icons.py` |
 | Picture shown when a link is shared | `static/og-card.png`, made by `scripts/win98/make_og.mjs` |
 | Site name, tagline, folder order | `hugo.toml` |
 
@@ -48,23 +52,34 @@ Nothing goes live until it is pushed to `main` on GitHub (see DEPLOY.md).
 
 - **New note:** add a Markdown file under `content/notes/...`. It appears in
   its folder, in Start > Documents and in search on the next build.
+- **Pictures in a note:** put the PNG in the `images/` folder next to the notes and
+  use it as usual. `python3 scripts/webp.py` then makes a lighter copy with the very
+  same pixels, which the pages send instead. Optional.
 - **New folder:** make a directory with an `_index.md` (`title:`, optional
-  `blurb:`). A new *top-level* folder also goes in `sectionOrder` in `hugo.toml`.
-- **New desktop icon:** add a line to `layouts/partials/desktop-items.html`.
-  For new art, add a function to `scripts/win98/make_icons.py` and run it.
+  `blurb:`). A course folder also gets `course:`, the short name that goes in its
+  notes' page titles and puts it in Start > Documents. A new *top-level* folder also
+  goes in `sectionOrder` in `hugo.toml`.
+- **Move or rename a note:** list its old address under `aliases:` in front matter.
+  Visitors and search engines are redirected (301).
+- **Keep a page out of search engines:** `noindex: true` in front matter.
+- **A practice tool's cheat sheet:** whatever its file in `content/tools/` says below
+  the front matter.
+- **New desktop icon:** add a line to `layouts/partials/desktop-items.html`. It also
+  shows up in the Start menu, Explorer, Favorites and search. For new art, add a
+  function to `scripts/win98/make_icons.py` and run it.
 - **New DOS game:** install or unzip it into a folder, then
   `python3 scripts/win98/make_jsdos.py <folder> GAME.EXE static/dos/<name>.jsdos`
   and copy `content/games/doom.md`; it shows up in the Games folder and Start menu by itself.
   The `pad:` block in that file is the on-screen buttons phones get; the
   comment at the top of `layouts/games/dos.html` explains every setting.
-- **New screen saver:** add it to `SAVERS` in `assets/js/extras.js` and an
+- **New screen saver:** add it to `SAVERS` in `assets/js/savers.js` and an
   `<option>` to the Display dialog in `layouts/partials/dialogs.html`.
 - **Desktop size:** the desktop is magnified on big monitors (see "desktop
   size" in `assets/css/win98.css` for the breakpoints); visitors can change it
   in Start > Settings > Display.
-- **Change the wallpaper:** replace `static/images/wallpaper.png` (it is
-  centered, not stretched) and set `--desk` in `assets/css/win98.css` to its
-  background colour.
+- **Change the wallpaper:** replace `assets/images/wallpaper.webp` (a PNG or JPG
+  called `wallpaper` works too; delete the old one). It is centered, not stretched.
+  Set `--desk` in `assets/css/win98.css` to its background colour.
 
 ## Third-party pieces
 

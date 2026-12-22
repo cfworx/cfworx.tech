@@ -20,7 +20,7 @@ Close and reopen the terminal, then verify:
 
 ```powershell
 git version
-hugo version    # any recent version is fine; the site was built on 0.164.0
+hugo version    # any recent version is fine
 ```
 
 ## 2. Put the site in a Git repo and on GitHub
@@ -53,8 +53,8 @@ git push -u origin main
    - Build output directory: `public`
 3. **Environment variables** → add `HUGO_VERSION` set to the version you
    run locally, so local preview and production build identically. Check
-   with `hugo version` (yours prints v0.164.0, so use `0.164.0`). Bump it
-   deliberately whenever you upgrade Hugo on your PC.
+   with `hugo version`. Without it Cloudflare picks a version of its own
+   (0.147.7 as of December 2026, which builds the site fine too).
 4. **Save and Deploy.** First build takes ~1 minute. You'll get a
    `*.pages.dev` preview URL, click around, everything should work.
 
@@ -105,8 +105,8 @@ Give it a few minutes after the domain goes live, then run the checks:
 | HTML validity | validator.w3.org | passes |
 
 And by hand: `/robots.txt`, `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`,
-`/.well-known/security.txt`, `/404` (any bogus URL), and the favicon in a
-browser tab.
+`/.well-known/security.txt`, `/404` (any bogus URL), an old address such as
+`/certs/ccna/` (goes to the CCNA folder), and the favicon in a browser tab.
 
 ## 6. Optional extras
 
