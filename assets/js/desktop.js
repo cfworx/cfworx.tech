@@ -1,23 +1,28 @@
-/* The desktop: Start menu, windows, taskbar, clock and search. Plain
-   JavaScript, no libraries; the only thing it ever fetches is the
-   site's own /index.json (the search index), on first use.
+/* The desktop: windows, the taskbar, the Start menu, the clock and the
+   search box. Plain JavaScript, no libraries.
 
-   Everything here is an extra. Pages, icons, the address bar, Up and
-   the close buttons are ordinary links and work with this file missing;
-   controls that would be dead without it ship `hidden` in the HTML and
-   are revealed below.
+   This is the part every page needs. Everything that only appears when
+   asked for (Find, Run, Help, right-click menus, the wizard, the screen
+   saver...) is in programs.js, which this file fetches the first time it
+   is wanted; see "programs" below.
 
-   Sections:  1 helpers   2 clock   3 windows + taskbar buttons
-              4 menus (menu bars and the Start menu)   5 search
-              6 Find window   7 Run, Shut Down, Display, message box
-              7a the Recycle Bin   7b right-click menus + Properties
-              8 folder views + sorting   9 commands   10 start-up */
+   Everything here is an extra. Pages, icons, the address bar, Up and the
+   close buttons are ordinary links and work with this file missing;
+   controls that would be dead without it carry class "js", which the
+   stylesheet hides when there is no JavaScript.
+
+   Sections:  1 helpers   2 programs   3 clock
+              4 windows + taskbar buttons
+              5 menus (menu bars and the Start menu)   6 search
+              7 folder views + sorting   8 commands
+              9 pointer: double clicks, press and hold   10 start-up */
 (function () {
   "use strict";
 
   var doc = document;
   var desktop = doc.getElementById("desktop");
   if (!desktop) { return; }
+  var script = doc.currentScript;      /* its data- attributes say where the other files are */
 
   /* ---- 1. helpers ------------------------------------------------------ */
 
@@ -26,7 +31,7 @@
   function on(el, type, fn, opts) { if (el) { el.addEventListener(type, fn, opts); } }
 
   /* "Small screen": phones either way up, small tablets, narrow windows.
-     The same condition is written out in win98.css and content.css. */
+     The same condition is written out in the stylesheets. */
   var SMALL = "(max-width: 700px), (pointer: coarse) and (max-width: 960px)";
   var small = window.matchMedia(SMALL);
   var hover = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -56,13 +61,47 @@
     return w ? (desktop.getBoundingClientRect().width / w) || 1 : 1;
   }
 
-  /* Controls that need this script ship hidden; show them. */
-  function reveal(root) {
-    $$("[data-cmd][hidden], [data-win][hidden], .menu-bar[hidden], .task-search[hidden]", root)
-      .forEach(function (el) { el.hidden = false; });
+  /* An icon as HTML: icon("notes") is 16px, icon("notes", true) 32px. */
+  function icon(name, large) { return '<i class="ic ' + (large ? "lg " : "") + "i-" + esc(name || "doc") + '"></i>'; }
+
+  /* ---- 2. programs -------------------------------------------------------
+
+     programs.js and programs.css are fetched once, by whichever comes
+     first: the pointer reaching something that needs them (so they are
+     usually there before the click), the click itself, or twenty seconds
+     on a page, because the wizard and the screen saver keep time.
+     withPrograms(fn) runs fn when they are ready. With no connection
+     nothing happens, and the next try fetches again. */
+
+  var programs = null;
+  function load(tag, url) {
+    return new Promise(function (resolve, reject) {
+      var el = doc.createElement(tag);
+      el.onload = resolve;
+      el.onerror = function () { el.remove(); reject(new Error("could not load " + url)); };
+      if (tag === "link") { el.rel = "stylesheet"; el.href = url; } else { el.src = url; }
+      doc.head.appendChild(el);
+    });
+  }
+  function withPrograms(fn) {
+    if (!programs) {
+      programs = Promise.all([load("link", script.getAttribute("data-programs-css")), load("script", script.getAttribute("data-programs"))])
+        .then(function () { return window.CFPrograms; });
+      programs.catch(function () { programs = null; });
+    }
+    programs.then(fn || function () {}, function () {});
   }
 
-  /* ---- 2. clock -------------------------------------------------------- */
+  function wantsPrograms(e) {
+    if (programs || !e.target.closest) { return; }
+    if (e.target.closest("[data-cmd], .menu-btn, #start-button") ||
+        (e.pointerType === "mouse" && e.target.closest(".dicon, .title-bar, .task-buttons"))) { withPrograms(); }
+  }
+  on(doc, "pointerover", wantsPrograms, { passive: true });
+  on(doc, "focusin", wantsPrograms);
+  if (!doc.body.classList.contains("page-game")) { setTimeout(function () { withPrograms(); }, 20000); }
+
+  /* ---- 3. clock -------------------------------------------------------- */
 
   var clock = doc.getElementById("clock");
   function tick() {
@@ -74,7 +113,7 @@
   tick();
   setInterval(tick, 15000);
 
-  /* ---- 3. windows and their taskbar buttons ---------------------------- */
+  /* ---- 4. windows and their taskbar buttons ---------------------------- */
 
   var taskButtons = doc.getElementById("task-buttons");
   var wins = [];          /* { el, btn } in opening order */
@@ -167,17 +206,13 @@
   }
 
   function register(el) {
-    reveal(el);
     var btn = doc.createElement("button");
     btn.type = "button";
     btn.className = "task-btn";
-    var img = doc.createElement("img");
-    img.src = "/icons/" + (el.getAttribute("data-icon") || "doc") + "-16.png";
-    img.alt = ""; img.width = 16; img.height = 16;
+    btn.innerHTML = icon(el.getAttribute("data-icon"));
     var label = doc.createElement("span");
     label.textContent = el.getAttribute("data-task") || "Window";
     btn.title = label.textContent;
-    btn.appendChild(img);
     btn.appendChild(label);
     on(btn, "click", function () {
       if (el.classList.contains("is-min")) { restore(el); }
@@ -194,25 +229,6 @@
     activate(el);
   }
 
-  /* Windows opened on top of the page come from <template id="tpl-NAME">. */
-  function openApp(name) {
-    var open = $('.window[data-app="' + name + '"]', desktop);
-    if (open) { restore(open); return open; }
-    var tpl = doc.getElementById("tpl-" + name);
-    if (!tpl || !tpl.content) { return null; }
-    var el = tpl.content.firstElementChild.cloneNode(true);
-    el.setAttribute("data-app", name);
-    desktop.appendChild(el);
-    register(el);
-    /* cascade a little so two windows never sit exactly on top of each other */
-    if (!small.matches && wins.length > 2) {
-      var r = el.getBoundingClientRect(), d = desktop.getBoundingClientRect(), n = (wins.length - 2) * 18, z = scale();
-      el.style.left = Math.min((d.width - 80) / z, (r.left - d.left) / z + n) + "px";
-      el.style.top = Math.min((d.height - 60) / z, (r.top - d.top) / z + n) + "px";
-    }
-    return el;
-  }
-
   on(doc, "click", function (e) {
     var t = e.target.closest("[data-win]");
     if (!t) { return; }
@@ -224,11 +240,13 @@
     else if (what === "close") { closeWindow(el); }
   });
 
-  /* ---- 4. menus ------------------------------------------------------- */
+  /* ---- 5. menus ------------------------------------------------------- */
 
   var startButton = doc.getElementById("start-button");
   var startMenu = doc.getElementById("start-menu");
   var openBar = null;      /* the open menu-bar button, if any */
+  var ctx = null, ctxFrom = null;      /* the open right-click menu (programs.js), and where the focus was */
+  function closeCtx() { if (ctx) { ctx.remove(); ctx = null; } }
 
   function closeSubs(root) {
     $$(".has-sub.is-open", root).forEach(function (li) {
@@ -283,6 +301,7 @@
     var want = show === undefined ? startMenu.hidden : show;
     closeMenus();
     if (want) {
+      fillDocuments();
       startMenu.hidden = false;
       startButton.setAttribute("aria-expanded", "true");
     }
@@ -333,8 +352,28 @@
     }, 180);
   });
 
-  /* window menu bars */
+  /* Start > Documents: the notes you opened last, topped up with the
+     newest ones the page came with. Kept in this browser only. */
+  function lastRead() { try { return JSON.parse(store("local", "cfw.docs")) || []; } catch (e) { return []; } }
+  var filled = false;
+  function fillDocuments() {
+    if (filled) { return; }
+    filled = true;
+    var slots = $$("#start-docs [data-doc]"), seen = {};
+    seen[window.location.pathname] = true;      /* you are already there */
+    lastRead().concat(slots.map(function (a) { return [a.getAttribute("href"), a.textContent]; }))
+      .filter(function (d) { return !seen[d[0]] && (seen[d[0]] = true); })
+      .slice(0, slots.length)
+      .forEach(function (d, i) { slots[i].setAttribute("href", d[0]); $("span", slots[i]).textContent = d[1]; });
+  }
+
+  /* Window menu bars. What is in an Explorer window's menus arrives with
+     programs.js; the games bring their own. */
   function openBarMenu(btn) {
+    if (!btn.nextElementSibling) {
+      withPrograms(function (p) { p.fillMenuBar(); if (btn.nextElementSibling) { openBarMenu(btn); } });
+      return;
+    }
     closeMenus();
     openBar = btn;
     btn.setAttribute("aria-expanded", "true");
@@ -389,50 +428,71 @@
     }
   });
 
-  /* ---- 5. search ------------------------------------------------------- */
+  /* ---- 6. search ------------------------------------------------------- */
 
   var searchForm = doc.getElementById("task-search");
   var searchInput = doc.getElementById("task-search-input");
   var searchPop = doc.getElementById("search-pop");
-  var index = null, indexPromise = null;
+  var index = null, indexPromise = null, wordsPromise = null, textReady = false;      /* ready: the words arrived, or are not coming */
+  var vocabulary = [], places = [];      /* every word used on the site, and the pages it is on */
   var KINDS = { note: "Text Document", lab: "Lab Write-up", tool: "Practice Tool", game: "Game", folder: "File Folder", app: "Shortcut" };
 
-  /* The index lists pages, folders and desktop icons. An icon that points
-     at a page is folded into that page (so "IT Notes" finds /notes/). */
+  /* Three steps (see partials/search-index.html). The list of names is
+     small and comes first, so matching notes and programs show at once.
+     The words used inside pages follow, for "Inside notes", and then the
+     text of just the pages on show, to quote from.
+
+     The list has pages, folders and desktop icons. An icon that points at
+     a page is folded into that page (so "IT Notes" finds /notes/). */
   function prepare(data) {
     var byUrl = {}, out = [];
-    data.forEach(function (p) {
-      if (p.kind === "app") { return; }
+    data.items.forEach(function (p, n) {
+      p.n = n;
       p.name = p.title.toLowerCase() + (p.keys ? " " + p.keys.toLowerCase() : "");
-      p.body = (p.text || "").toLowerCase();
-      byUrl[p.url] = p;
-      out.push(p);
-    });
-    data.forEach(function (p) {
-      if (p.kind !== "app") { return; }
-      var page = p.url && byUrl[p.url];
+      p.where = p.name + " " + p.folder.toLowerCase();
+      p.date = p.date || "";
+      var page = p.kind === "app" && p.url && byUrl[p.url];
       if (page) {
-        page.name += " " + p.title.toLowerCase() + " " + (p.text || "").toLowerCase();
+        page.name += " " + p.name;
+        page.where += " " + p.name;
         page.icon = p.icon;
         page.shortcut = true;
       } else {
-        p.name = p.title.toLowerCase() + " " + (p.text || "").toLowerCase();
-        p.body = ""; p.text = "";
+        if (p.url) { byUrl[p.url] = p; }
         out.push(p);
       }
     });
+    out.words = data.words;
     return out;
   }
 
+  function get(url, as) {
+    return fetch(url).then(function (r) { if (!r.ok) { throw new Error("search " + r.status); } return r[as](); });
+  }
   function loadIndex() {
-    if (index) { return Promise.resolve(index); }
     if (!indexPromise) {
-      indexPromise = fetch("/index.json")
-        .then(function (r) { if (!r.ok) { throw new Error("index " + r.status); } return r.json(); })
-        .then(function (data) { index = prepare(data); return index; })
-        .catch(function (err) { indexPromise = null; throw err; });
+      indexPromise = get(script.getAttribute("data-search"), "json").then(function (data) { index = prepare(data); return index; });
+      indexPromise.catch(function () { indexPromise = null; });
     }
     return indexPromise;
+  }
+  function loadWords() {
+    if (!wordsPromise) {
+      wordsPromise = loadIndex().then(function (all) { return get(all.words, "json"); }).then(function (data) {
+        vocabulary = data.words.split("\n");
+        places = data.pages.split("\n");
+        textReady = true;
+      });
+      wordsPromise.catch(function () { wordsPromise = null; });
+    }
+    return wordsPromise;
+  }
+  function loadText(p) {
+    if (!p.loading) {
+      p.loading = get(p.text, "text").then(function (text) { p.words = text; p.body = text.toLowerCase(); });
+      p.loading.catch(function () { p.loading = null; });
+    }
+    return p.loading;
   }
 
   function words(q) { return q.trim().toLowerCase().split(/\s+/).filter(Boolean); }
@@ -440,11 +500,42 @@
     for (var i = 0; i < ws.length; i++) { if (hay.indexOf(ws[i]) === -1) { return false; } }
     return true;
   }
+  /* The pages with all of these words, or parts of words, in their text:
+     { page number: true }. The list keeps words without the punctuation
+     around them, so "(config)" is looked up as "config". */
+  function pagesWith(ws) {
+    var all = null;
+    ws.forEach(function (w) {
+      function has(v) { return v.indexOf(w) !== -1; }
+      if (!vocabulary.some(has)) { w = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""); }
+      if (!w) { return; }
+      var on = {};
+      vocabulary.forEach(function (v, i) {
+        if (has(v)) { places[i].split(" ").forEach(function (n) { if (n && (!all || all[n])) { on[n] = true; } }); }
+      });
+      all = on;
+    });
+    return all || {};
+  }
 
+  /* where in a note the words are: together if they ever are, else the longest one */
+  function firstHit(p, ws) {
+    var pos = p.body.indexOf(ws.join(" "));
+    return pos !== -1 ? pos : p.body.indexOf(ws.slice().sort(function (a, b) { return b.length - a.length; })[0]);
+  }
+  /* The address of a note, opening at the words that were found (a "text
+     fragment": the browser scrolls there and marks them). */
+  function at(p, ws) {
+    var pos = p.body ? firstHit(p, ws) : -1;
+    if (pos === -1) { return p.url; }
+    var all = ws.join(" "), end = p.body.indexOf(all, pos) === pos ? pos + all.length : pos;
+    var from = p.words.lastIndexOf(" ", pos) + 1, to = p.words.indexOf(" ", end);
+    var found = p.words.slice(from, to === -1 ? undefined : to).replace(/^[^a-z0-9]+|[^a-z0-9]+$/gi, "");
+    return found ? p.url + "#:~:text=" + encodeURIComponent(found).replace(/-/g, "%2D") : p.url;
+  }
   /* ~60 characters either side of the first hit, with the words marked. */
-  function snippet(text, ws) {
-    var lower = text.toLowerCase(), pos = -1;
-    ws.forEach(function (w) { var p = lower.indexOf(w); if (p !== -1 && (pos === -1 || p < pos)) { pos = p; } });
+  function snippet(p, ws) {
+    var text = p.words || "", pos = p.body ? firstHit(p, ws) : -1;
     if (pos === -1) { return ""; }
     var start = Math.max(0, pos - 60), end = Math.min(text.length, pos + 90);
     if (start > 0) { var sp = text.indexOf(" ", start); if (sp !== -1 && sp < pos) { start = sp + 1; } }
@@ -467,12 +558,18 @@
     return a.date < b.date ? 1 : (a.date > b.date ? -1 : a.title.localeCompare(b.title));
   }
 
+  /* A name matches when every word is in it. The folder helps too, as long
+     as one word is in the name: "ccna vlan" finds the VLAN notes in CCNA. */
+  function named(p, ws) {
+    return hasAll(p.name, ws) || (hasAll(p.where, ws) && ws.some(function (w) { return p.name.indexOf(w) !== -1; }));
+  }
   function query(q) {
     var ws = words(q), res = { ws: ws, names: [], texts: [] };
     if (!ws.length || !index) { return res; }
+    var inside = pagesWith(ws);
     index.forEach(function (p) {
-      if (hasAll(p.name, ws)) { res.names.push(p); }
-      else if (p.body && hasAll(p.body, ws)) { res.texts.push(p); }
+      if (named(p, ws)) { res.names.push(p); }
+      else if (inside[p.n]) { res.texts.push(p); }
     });
     var ql = ws.join(" ");
     res.names.sort(function (a, b) { return rank(a, b, ql); });
@@ -482,13 +579,10 @@
 
   /* one result as a menu row: a link, or a button for built-in windows */
   function resultRow(p, ws, withSnippet) {
-    var inside = '<img src="/icons/' + esc(p.icon || "doc") + '-16.png" alt="" width="16" height="16">' +
-      '<span class="hit">' + mark(p.title, ws) +
-      (withSnippet ? "<small>" + snippet(p.text, ws) + "</small>"
-                   : (p.folder ? "<small>" + esc(p.kind === "app" ? "Desktop" : "C:\\" + p.folder) + "</small>" : "")) +
-      "</span>";
+    var line = (withSnippet && snippet(p, ws)) || (p.folder ? esc(p.kind === "app" ? "Desktop" : "C:\\" + p.folder) : "");
+    var inside = icon(p.icon) + '<span class="hit">' + mark(p.title, ws) + (line ? "<small>" + line + "</small>" : "") + "</span>";
     if (p.app) { return '<button type="button" class="menu-item" data-cmd="' + esc(p.app) + '">' + inside + "</button>"; }
-    return '<a class="menu-item" href="' + esc(p.url) + '"' + (p.ext ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" + inside + "</a>";
+    return '<a class="menu-item" href="' + esc(withSnippet ? at(p, ws) : p.url) + '"' + (p.ext ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" + inside + "</a>";
   }
 
   var cursor = -1;
@@ -496,7 +590,6 @@
     if (!searchPop || searchPop.hidden) { return; }
     searchPop.hidden = true;
     cursor = -1;
-    if (searchInput) { searchInput.setAttribute("aria-expanded", "false"); }
   }
 
   function renderPop() {
@@ -511,7 +604,15 @@
       });
       return;
     }
-    var res = query(q), html = "";
+    var res = query(q), html = "", kept = searchPop.scrollTop, picked = cursor;
+    /* the names are here; fetch what is inside the pages once there is a word to look for */
+    if (!textReady && (q.trim().length > 2 || !res.names.length)) {
+      loadWords().catch(function () { textReady = true; }).then(function () { if (!searchPop.hidden && textReady) { renderPop(); } });
+    }
+    var unread = res.texts.slice(0, 5).filter(function (p) { return !p.body; });
+    if (unread.length) {
+      Promise.all(unread.map(loadText)).then(function () { if (!searchPop.hidden && searchInput.value === q) { renderPop(); } }, function () {});
+    }
     var progs = res.names.filter(function (p) { return PROGRAM[p.kind] || p.shortcut || p.kind === "folder"; });
     var notes = res.names.filter(function (p) { return progs.indexOf(p) === -1; });
     if (progs.length) {
@@ -528,16 +629,18 @@
     }
     var total = res.names.length + res.texts.length;
     if (!total) {
-      html = '<p class="pop-empty">Nothing found for "' + esc(q.trim()) + '".</p>';
-    } else {
+      html = '<p class="pop-empty">' + (textReady ? 'Nothing found for "' + esc(q.trim()) + '".' : "Searching...") + "</p>";
+    } else if (textReady) {
       html += '<div class="sep"></div><button type="button" class="menu-item" data-cmd="find-all">' +
-        '<img src="/icons/find-16.png" alt="" width="16" height="16"><span class="hit">See all ' + total + " result" + (total === 1 ? "" : "s") + "...</span></button>";
+        icon("find") + '<span class="hit">See all ' + total + " result" + (total === 1 ? "" : "s") + "...</span></button>";
     }
+    var same = searchPop.getAttribute("data-q") === q;      /* the text arrived: keep the place in the list */
+    searchPop.setAttribute("data-q", q);
     searchPop.innerHTML = html;
     searchPop.hidden = false;
-    searchPop.scrollTop = 0;
+    searchPop.scrollTop = same ? kept : 0;
     cursor = -1;
-    searchInput.setAttribute("aria-expanded", "true");
+    if (same && picked >= 0) { moveCursor(picked + 1); }
   }
 
   function moveCursor(step) {
@@ -565,7 +668,7 @@
       e.preventDefault();
       var items = $$(".menu-item", searchPop);
       if (!searchPop.hidden && cursor >= 0 && items[cursor]) { items[cursor].click(); return; }
-      if (searchInput.value.trim()) { openFind(searchInput.value.trim()); }
+      if (searchInput.value.trim()) { command("find-all"); }
     });
     /* "/" jumps to search from anywhere you aren't already typing */
     on(doc, "keydown", function (e) {
@@ -579,574 +682,7 @@
     });
   }
 
-  /* ---- 6. the Find window ------------------------------------------------ */
-
-  function openFind(preset) {
-    closeMenus();
-    var el = openApp("find");
-    if (!el) { return; }
-    var named = $("#find-named", el), text = $("#find-text", el), scope = $("#find-in", el);
-    var rows = $("#find-rows", el), status = $("#find-status", el), glass = $(".find-glass", el);
-    var form = $(".find-form", el);
-
-    function run() {
-      var nw = words(named.value), tw = words(text.value), kind = scope.value;
-      if (!nw.length && !tw.length) {
-        rows.innerHTML = "";
-        status.textContent = "Type a name or some text, then choose Find Now.";
-        return;
-      }
-      if (!index) {
-        status.textContent = "Searching...";
-        if (glass) { glass.classList.add("is-busy"); }
-        loadIndex().then(run, function () { status.textContent = "Search is unavailable right now."; });
-        return;
-      }
-      if (glass) { glass.classList.remove("is-busy"); }
-      var hits = [];
-      index.forEach(function (p) {
-        if (kind && p.kind !== kind) { return; }
-        if (nw.length && !hasAll(p.name, nw)) { return; }
-        var inName = tw.length ? hasAll(p.name, tw) : true;
-        if (tw.length && !inName && !(p.body && hasAll(p.body, tw))) { return; }
-        hits.push({ p: p, inName: inName });
-      });
-      var ql = (nw.length ? nw : tw).join(" ");
-      hits.sort(function (a, b) {
-        if (a.inName !== b.inName) { return a.inName ? -1 : 1; }
-        return rank(a.p, b.p, ql);
-      });
-      var all = nw.concat(tw), html = "";
-      hits.slice(0, 200).forEach(function (h) {
-        var p = h.p, where = p.kind === "app" ? "Desktop" : "C:\\" + (p.folder || "");
-        var link = p.app
-          ? '<a href="#" data-cmd="' + esc(p.app) + '">'
-          : '<a href="' + esc(p.url) + '"' + (p.ext ? ' target="_blank" rel="noopener noreferrer"' : "") + ">";
-        html += '<tr><td class="f-name">' + link +
-          '<img class="i16" src="/icons/' + esc(p.icon || "doc") + '-16.png" alt="" width="16" height="16"><span>' + mark(p.title, all) + "</span></a>" +
-          '<span class="in-folder" hidden>' + esc(where) + "</span>" +
-          (tw.length && !h.inName ? '<span class="snip">' + snippet(p.text, tw) + "</span>" : "") +
-          '</td><td class="f-folder">' + esc(where) + '</td><td class="f-type">' + (KINDS[p.kind] || "") +
-          '</td><td class="f-date">' + (p.date ? esc(shortDate(p.date)) : "") + "</td></tr>";
-      });
-      rows.innerHTML = html;
-      $$(".in-folder", rows).forEach(function (s) { s.hidden = !small.matches; });
-      status.textContent = hits.length === 0 ? "0 file(s) found" :
-        hits.length + " file(s) found" + (hits.length > 200 ? " (showing the first 200)" : "");
-    }
-
-    if (!el.getAttribute("data-ready")) {
-      el.setAttribute("data-ready", "1");
-      var t = null;
-      function soon() { clearTimeout(t); t = setTimeout(run, 120); }
-      on(named, "input", soon);
-      on(text, "input", soon);
-      on(scope, "change", run);
-      on(form, "submit", function (e) { e.preventDefault(); run(); });
-      on($('[data-find="new"]', el), "click", function () {
-        named.value = ""; text.value = ""; scope.value = ""; run(); named.focus();
-      });
-    }
-    if (preset !== undefined) { named.value = ""; text.value = preset; }
-    run();
-    if (!small.matches || preset === undefined) { (preset === undefined ? named : text).focus(); }
-    loadIndex().catch(function () {});
-  }
-
-  function shortDate(iso) {
-    var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso);
-    return m ? Number(m[2]) + "/" + Number(m[3]) + "/" + m[1] : iso;
-  }
-
-  /* ---- 7. Run, Shut Down, message box ------------------------------------- */
-
-  function message(text, title, icon) {
-    var old = $('.window[data-app="msg"]', desktop);
-    if (old) { closeWindow(old); }
-    var el = openApp("msg");
-    if (!el) { return; }
-    $(".msg-text", el).textContent = text;
-    if (title) { $(".title-text", el).textContent = title; }
-    if (icon) { $(".msg-icon", el).src = "/icons/" + icon + "-32.png"; }
-    var ok = $(".btn-default", el);
-    if (ok) { ok.focus(); }
-  }
-
-  var RUN_ALIASES = {
-    "winmine": "/games/minesweeper/", "mines": "/games/minesweeper/",
-    "explorer": "/explorer/", "my computer": "/computer/", "c:": "/explorer/", "c:\\": "/explorer/",
-    "notepad": "/notes/", "command": "/tools/cli/", "cmd": "/tools/cli/", "calc": "/tools/subnetting/",
-    "desktop": "/", "help": "cmd:help", "winver": "cmd:about", "find": "cmd:find",
-    "welcome": "cmd:welcome", "display": "cmd:display", "control": "cmd:display", "desk.cpl": "cmd:display", "settings": "cmd:display"
-  };
-
-  function go(p) {
-    if (p.app) { command(p.app); }
-    else if (p.ext) { window.open(p.url, "_blank", "noopener"); }
-    else { window.location.href = p.url; }
-  }
-
-  function openRun() {
-    closeMenus();
-    var el = openApp("run");
-    if (!el) { return; }
-    var input = $("#run-input", el);
-    if (!el.getAttribute("data-ready")) {
-      el.setAttribute("data-ready", "1");
-      on($("#run-form", el), "submit", function (e) {
-        e.preventDefault();
-        var raw = input.value.trim();
-        if (!raw) { return; }
-        if (/^https?:\/\//i.test(raw)) { window.open(raw, "_blank", "noopener"); closeWindow(el); return; }
-        if (raw.charAt(0) === "/") { window.location.href = raw; return; }
-        var q = raw.toLowerCase().replace(/\.(exe|com|bat|htm|html|txt)$/, "");
-        var alias = RUN_ALIASES[q];
-        if (alias) {
-          closeWindow(el);
-          if (alias.indexOf("cmd:") === 0) { command(alias.slice(4)); } else { window.location.href = alias; }
-          return;
-        }
-        loadIndex().then(function () {
-          var ws = words(q), best = null;
-          index.forEach(function (p) { if (!best && p.title.toLowerCase() === q) { best = p; } });
-          if (!best) {
-            var res = query(q);
-            best = res.names[0] || null;
-          }
-          if (best) { closeWindow(el); go(best); return; }
-          message("Cannot find the file '" + raw + "' (or one of its components). Make sure the path and filename are correct, or try Search on the taskbar.", raw, "error");
-        }, function () { message("Search is unavailable right now.", "Run", "error"); });
-      });
-    }
-    input.focus();
-    input.select();
-  }
-
-  function openShutdown() {
-    closeMenus();
-    var el = openApp("shutdown");
-    if (!el || el.getAttribute("data-ready")) { return; }
-    el.setAttribute("data-ready", "1");
-    on($("#shutdown-form", el), "submit", function (e) {
-      e.preventDefault();
-      var pick = $('input[name="sd"]:checked', el);
-      var what = pick ? pick.value : "shutdown";
-      closeWindow(el);
-      if (what === "restart") {                    /* display.js shows the start-up screen on the way back in */
-        store("session", "cfw.reboot", "1");
-        if (window.location.pathname === "/") { window.location.reload(); } else { window.location.href = "/"; }
-        return;
-      }
-      if (what === "dos") { window.location.href = "/games/"; return; }
-      var screen = doc.getElementById("shutdown-screen");
-      if (!screen) { return; }
-      $("p", screen).hidden = what === "standby";
-      screen.hidden = false;
-      var wake = $(".shutdown-wake", screen);
-      if (wake) { wake.focus(); }
-    });
-  }
-  /* Display Properties: the size of the whole desktop. The choice is a
-     class on <html> (zoom-125 ... zoom-200) kept in localStorage;
-     display.js re-applies it on every page before anything is drawn. */
-  function setZoom(value) {
-    var root = doc.documentElement;
-    ["100", "125", "150", "175", "200"].forEach(function (v) { root.classList.remove("zoom-" + v); });
-    try {
-      if (value === "auto") { window.localStorage.removeItem("cfw.zoom"); }
-      else { root.classList.add("zoom-" + value); window.localStorage.setItem("cfw.zoom", value); }
-    } catch (e) { if (value !== "auto") { root.classList.add("zoom-" + value); } }
-    window.dispatchEvent(new Event("resize"));     /* games re-measure themselves */
-  }
-  /* Two tabs: Screen Saver (which saver, how long to wait, with a small
-     live preview in the picture of a monitor; the savers themselves are
-     in extras.js) and Settings (the desktop size). */
-  function openDisplay(tab) {
-    closeMenus();
-    var el = openApp("display");
-    if (!el) { return; }
-    var saver = window.CFSaver, pickSaver = $("#saver-pick", el), pickWait = $("#saver-wait", el), screen = $(".monitor-screen", el);
-    var stopPreview = null;
-    function preview() {
-      if (stopPreview) { stopPreview(); stopPreview = null; }
-      if (!screen) { return; }
-      var g = screen.getContext("2d");
-      g.fillStyle = "#008689";                       /* "None": the plain desktop */
-      g.fillRect(0, 0, screen.width, screen.height);
-      if (saver && pickSaver.value !== "none") { stopPreview = saver.run(screen, pickSaver.value); }
-    }
-    function showTab(name) {
-      $$("[data-tab]", el).forEach(function (t) {
-        var onNow = t.getAttribute("data-tab") === name;
-        t.setAttribute("aria-selected", onNow ? "true" : "false");
-        t.tabIndex = onNow ? 0 : -1;
-      });
-      $$("[data-panel]", el).forEach(function (p) { p.hidden = p.getAttribute("data-panel") !== name; });
-    }
-    var saved = store("local", "cfw.zoom") || "auto";
-    ($('input[name="zoom"][value="' + saved + '"]', el) || $('input[name="zoom"][value="auto"]', el)).checked = true;
-    if (saver) { pickSaver.value = saver.kind(); pickWait.value = String(saver.wait()); }
-    else { pickSaver.disabled = true; pickWait.disabled = true; }
-    showTab(tab || "saver");
-    if (el.getAttribute("data-ready")) { return; }
-    el.setAttribute("data-ready", "1");
-    preview();
-    function apply() {
-      var c = $('input[name="zoom"]:checked', el);
-      if (c && c.value !== (store("local", "cfw.zoom") || "auto")) { setZoom(c.value); }
-      if (saver) { saver.save(pickSaver.value, Number(pickWait.value) || 5); }
-    }
-    on(pickSaver, "change", preview);
-    on(el, "click", function (e) {
-      var t = e.target.closest("[data-tab]");
-      if (t) { showTab(t.getAttribute("data-tab")); return; }
-      if (e.target.closest('[data-display="preview"]') && saver && pickSaver.value !== "none") { saver.start(pickSaver.value); }
-      if (e.target.closest('[data-win="close"]') && stopPreview) { stopPreview(); }
-    });
-    on(el, "keydown", function (e) {
-      var t = e.target.closest ? e.target.closest("[data-tab]") : null;
-      if (!t || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) { return; }
-      var tabs = $$("[data-tab]", el), next = tabs[(tabs.indexOf(t) + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
-      showTab(next.getAttribute("data-tab"));
-      next.focus();
-    });
-    on($("#display-form", el), "submit", function (e) { e.preventDefault(); apply(); if (stopPreview) { stopPreview(); } closeWindow(el); });
-    on($('[data-display="apply"]', el), "click", apply);
-  }
-
-  on($("#shutdown-screen .shutdown-wake"), "click", function () {
-    doc.getElementById("shutdown-screen").hidden = true;
-  });
-
-  /* ---- 7a. the Recycle Bin ----------------------------------------------------
-     A desktop icon gets there by being dragged onto the bin (mouse), or
-     by Delete on its right-click / press-and-hold menu (7b). An icon
-     dropped anywhere else springs back. Nothing is stored: the icons
-     are only hidden, and a reload brings them back. */
-
-  var recycled = [], binCount = 0, swallowClick = false;
-
-  function binAt(ev) {
-    var bin = theBin();
-    if (!bin || bin.hidden) { return null; }
-    var r = bin.getBoundingClientRect();
-    return ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom ? bin : null;
-  }
-
-  function renderBin() {
-    var el = $('.window[data-app="recycle"]', desktop);
-    if (!el) { return; }
-    var list = $(".bin-list", el), empty = $(".empty-folder", el), count = $(".bin-count", el);
-    list.innerHTML = "";
-    recycled.forEach(function (icon) {
-      var li = doc.createElement("li"), b = doc.createElement("button");
-      b.type = "button"; b.className = "bin-item";
-      b.innerHTML = '<img src="' + esc(($("img", icon) || {}).src || "") + '" alt="" width="32" height="32"><span>' + esc(icon.textContent.trim()) + "</span>";
-      b.title = "Put " + icon.textContent.trim() + " back on the desktop";
-      on(b, "click", function () {
-        icon.hidden = false;
-        recycled.splice(recycled.indexOf(icon), 1);
-        renderBin();
-      });
-      li.appendChild(b); list.appendChild(li);
-    });
-    list.hidden = recycled.length === 0;
-    empty.hidden = recycled.length !== 0;
-    count.textContent = recycled.length + " object(s)";
-  }
-
-  function theBin() { return $('.desktop-icons .dicon[data-cmd="recycle"]'); }
-  function toBin(icon) {
-    icon.hidden = true;
-    recycled.push(icon);
-    binCount++;
-    renderBin();
-    var bin = theBin();
-    var left = $$(".desktop-icons .dicon").filter(function (d) { return !d.hidden && d !== bin; }).length;
-    if (window.CFWizard) { window.CFWizard.recycled(binCount, left); }
-  }
-  function emptyBin() {
-    recycled = [];
-    renderBin();
-    if (window.CFWizard) { window.CFWizard.say("Emptied. They're gone for good. Or until you hit refresh, whichever comes first.", 9000); }
-  }
-
-  on(doc, "dragstart", function (e) {
-    if (e.target.closest && e.target.closest(".dicon")) { e.preventDefault(); }
-  });
-  on(doc, "pointerdown", function (e) {
-    var icon = e.target.closest ? e.target.closest(".desktop-icons .dicon") : null;
-    if (!icon || e.button !== 0 || e.pointerType === "touch" || small.matches) { return; }
-    var sx = e.clientX, sy = e.clientY, moved = false, z = scale(), over = null;
-    function move(ev) {
-      var dx = ev.clientX - sx, dy = ev.clientY - sy;
-      if (!moved && Math.abs(dx) + Math.abs(dy) < 6) { return; }
-      if (!moved) { moved = true; icon.classList.add("is-dragging"); }
-      icon.style.transform = "translate(" + dx / z + "px, " + dy / z + "px)";
-      var bin = binAt(ev);
-      if (bin === icon) { bin = null; }
-      if (bin !== over) { if (over) { over.classList.remove("is-drop"); } over = bin; if (over) { over.classList.add("is-drop"); } }
-    }
-    function up(ev) {
-      doc.removeEventListener("pointermove", move);
-      doc.removeEventListener("pointerup", up);
-      doc.removeEventListener("pointercancel", up);
-      if (!moved) { return; }
-      /* the mouse-up after a drag would otherwise count as a click on the icon */
-      swallowClick = true;
-      setTimeout(function () { swallowClick = false; }, 80);
-      icon.classList.remove("is-dragging");
-      icon.style.transform = "";
-      if (over) { over.classList.remove("is-drop"); }
-      if (ev.type === "pointerup" && over) { toBin(icon); }
-    }
-    doc.addEventListener("pointermove", move);
-    doc.addEventListener("pointerup", up);
-    doc.addEventListener("pointercancel", up);
-  });
-  on(doc, "click", function (e) {
-    if (swallowClick) { swallowClick = false; e.preventDefault(); e.stopPropagation(); }
-  }, true);
-
-  /* ---- 7b. right-click menus and Properties ----------------------------------
-     The desktop, its icons, the taskbar and title bars have menus of
-     their own, on a right click or (touch) a press-and-hold. Everywhere
-     else, inside a note for instance, the browser's own menu is left
-     alone so copy, paste and "open in new tab" keep working. */
-
-  var ctx = null, ctxFrom = null, pressTimer = null, pressedAt = 0;
-
-  function closeCtx() {
-    if (ctx) { ctx.remove(); ctx = null; }
-  }
-
-  /* items: { label, run, bold, disabled } or "-" for a separator.
-     x, y: where the pointer is, in screen pixels. */
-  function openCtx(items, x, y, focusFirst) {
-    closeMenus();
-    var ul = doc.createElement("ul");
-    ul.className = "menu ctx-menu";
-    ul.setAttribute("role", "menu");
-    items.forEach(function (it) {
-      var li = doc.createElement("li");
-      if (it === "-") { li.className = "sep"; ul.appendChild(li); return; }
-      var b = doc.createElement("button");
-      b.type = "button";
-      b.className = "menu-item" + (it.bold ? " is-default" : "");
-      b.setAttribute("role", "menuitem");
-      b.textContent = it.label;
-      b.disabled = !!it.disabled || !it.run;
-      on(b, "click", function (e) { e.stopPropagation(); closeCtx(); it.run(); });
-      li.appendChild(b);
-      ul.appendChild(li);
-    });
-    desktop.appendChild(ul);
-    /* place it at the pointer, opening upward or leftward near an edge */
-    var d = desktop.getBoundingClientRect(), z = scale();
-    var left = (x - d.left) / z, top = (y - d.top) / z, w = ul.offsetWidth, h = ul.offsetHeight;
-    if (left + w > desktop.clientWidth - 2) { left = Math.max(2, left - w); }
-    if (top + h > desktop.clientHeight - 2) { top = Math.max(2, top - h); }
-    ul.style.left = Math.max(2, Math.min(left, desktop.clientWidth - w - 2)) + "px";
-    ul.style.top = Math.max(2, top) + desktop.scrollTop + "px";
-    ctx = ul;
-    ctxFrom = doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement : null;
-    if (focusFirst) { var first = $(".menu-item:not(:disabled)", ul); if (first) { first.focus(); } }
-  }
-
-  function flickerIcons() {
-    var box = $(".desktop-icons");
-    if (!box) { return; }
-    box.style.visibility = "hidden";
-    setTimeout(function () { box.style.visibility = ""; }, 100);
-  }
-  /* by name, the way Windows did it: My Computer first, the bin last */
-  function arrangeIcons() {
-    var box = $(".desktop-icons");
-    if (!box) { return; }
-    function rank(el) { return el.textContent.trim() === "My Computer" ? 0 : (el === theBin() ? 2 : 1); }
-    $$(".dicon", box).sort(function (a, b) {
-      return rank(a) - rank(b) || a.textContent.trim().localeCompare(b.textContent.trim());
-    }).forEach(function (el) { box.appendChild(el); });
-    flickerIcons();
-  }
-  function cascade() {
-    var n = 0;
-    wins.forEach(function (w) {
-      if (w.el.classList.contains("is-min")) { return; }
-      if (w.el.classList.contains("is-max")) { toggleMax(w.el); }
-      w.el.style.left = (14 + n * 22) + "px";
-      w.el.style.top = (12 + n * 22) + "px";
-      activate(w.el);
-      n++;
-    });
-  }
-
-  function iconKind(icon) {
-    var href = icon.getAttribute("href");
-    if (!href) { return "System Folder"; }
-    if (/^https?:/i.test(href)) { return "Internet Shortcut"; }
-    if (href === "/computer/") { return "System Folder"; }
-    if (/^\/(notes|homelab|tools|games)\/$/.test(href)) { return "File Folder"; }
-    return "Application";
-  }
-  function openProps(icon) {
-    var old = $('.window[data-app="props"]', desktop);
-    if (old) { closeWindow(old); }
-    var el = openApp("props");
-    if (!el) { return; }
-    var name = icon.textContent.trim(), img = $("img", icon), w = entry(el);
-    $(".title-text", el).textContent = name + " Properties";
-    if (w) { $("span", w.btn).textContent = name + " Properties"; w.btn.title = name + " Properties"; }
-    if (img) { $(".props-icon", el).src = img.getAttribute("src"); }
-    $(".props-name", el).textContent = name;
-    $(".props-type", el).textContent = iconKind(icon);
-    $(".props-where", el).textContent = "C:\\Desktop";
-    $(".props-target", el).textContent = icon.href || "Built into CFWorx 98";
-    var ok = $(".btn-default", el);
-    if (ok && !small.matches) { ok.focus(); }
-  }
-
-  function iconMenu(icon) {
-    var items = [{ label: "Open", bold: true, run: function () { icon.click(); } }];
-    if (icon === theBin()) {
-      items.push({ label: "Empty Recycle Bin", disabled: !recycled.length, run: emptyBin });
-    } else {
-      items.push("-", { label: "Delete", run: function () { toBin(icon); } });
-    }
-    items.push("-", { label: "Properties", run: function () { openProps(icon); } });
-    return items;
-  }
-  function desktopMenu() {
-    return [
-      { label: "Arrange Icons", run: arrangeIcons },
-      { label: "Line Up Icons", run: flickerIcons },
-      { label: "Refresh", run: flickerIcons },
-      "-",
-      { label: "Paste", disabled: true },
-      { label: "Paste Shortcut", disabled: true },
-      "-",
-      { label: "New Folder", run: function () {
-        if (window.CFWizard) { window.CFWizard.say("A new folder? On MY desktop? Request denied. It's nothing personal. Fine, it's a little personal.", 9000); }
-      } },
-      "-",
-      { label: "Properties", run: function () { if (small.matches) { command("about"); } else { openDisplay(); } } }
-    ];
-  }
-  function windowMenu(el) {
-    var min = el.classList.contains("is-min"), max = el.classList.contains("is-max");
-    var canMax = sizable(el);
-    return [
-      { label: "Restore", disabled: !(min || (max && canMax)), run: function () { if (min) { restore(el); } else { toggleMax(el); } } },
-      { label: "Minimize", disabled: min || !canMax, run: function () { minimize(el); } },
-      { label: "Maximize", disabled: max || !canMax, run: function () { if (min) { restore(el); } toggleMax(el); } },
-      "-",
-      { label: "Close", bold: true, run: function () { var x = $(".tb-close", el); if (x) { x.click(); } } }
-    ];
-  }
-  function taskbarMenu() {
-    return [
-      { label: "Cascade Windows", disabled: small.matches || !wins.length, run: cascade },
-      { label: "Minimize All Windows", disabled: !wins.length, run: function () { command("show-desktop"); } },
-      "-",
-      { label: "Properties", run: function () { command("about"); } }
-    ];
-  }
-
-  /* which menu, if any, belongs to the thing under the pointer */
-  function menuFor(t) {
-    if (!t || !t.closest) { return null; }
-    var icon = t.closest(".desktop-icons .dicon");
-    if (icon) { return iconMenu(icon); }
-    if (t === desktop || t.classList.contains("desktop-icons")) { return desktopMenu(); }
-    var bar = t.closest(".title-bar");
-    if (bar && !t.closest(".title-controls")) { var win = bar.closest(".window"); return win && entry(win) ? windowMenu(win) : null; }
-    if (t.closest("#start-button")) {
-      return [
-        { label: "Open", bold: true, run: function () { toggleStart(true); } },
-        { label: "Explore", run: function () { window.location.href = "/explorer/"; } },
-        { label: "Find...", run: function () { openFind(); } }
-      ];
-    }
-    var task = t.closest(".task-btn");
-    if (task) {
-      for (var i = 0; i < wins.length; i++) { if (wins[i].btn === task) { return windowMenu(wins[i].el); } }
-      return null;
-    }
-    if (t.closest(".taskbar") && !t.closest(".task-search, .ql-btn, .tray-btn")) { return taskbarMenu(); }
-    return null;
-  }
-
-  on(doc, "contextmenu", function (e) {
-    if (e.target.closest && e.target.closest(".ctx-menu")) { e.preventDefault(); return; }
-    var menu = menuFor(e.target);
-    if (!menu) { return; }
-    e.preventDefault();
-    clearTimeout(pressTimer);
-    if (Date.now() - pressedAt < 900) { return; }               /* the press-and-hold timer already opened it */
-    var x = e.clientX, y = e.clientY, keyboard = !x && !y;
-    if (keyboard) { var r = e.target.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
-    if (pointerKind !== "mouse" && !keyboard) { pressedAt = Date.now(); guardLift(); }
-    openCtx(menu, x, y, keyboard);
-  });
-
-  /* A finger that opened a menu by pressing and holding is still down.
-     Lifting it must not count as a tap on whatever is under it. (Some
-     systems only send the menu event once the finger is already up;
-     then there is nothing to guard.) */
-  function guardLift() {
-    if (!fingerDown) { return; }
-    swallowClick = true;
-    function lifted() {
-      doc.removeEventListener("pointerup", lifted, true);
-      doc.removeEventListener("pointercancel", lifted, true);
-      setTimeout(function () { swallowClick = false; }, 300);
-    }
-    doc.addEventListener("pointerup", lifted, true);
-    doc.addEventListener("pointercancel", lifted, true);
-  }
-
-  /* Touch: press and hold on the desktop or an icon. Phones that send a
-     contextmenu event for a long press (Android) are handled above;
-     this timer covers the ones that don't (iOS). Lifting the finger
-     afterwards must not count as a tap on the icon. */
-  on(doc, "pointerdown", function (e) {
-    if (e.pointerType === "mouse" || !e.target.closest) { return; }
-    var t = e.target, sx = e.clientX, sy = e.clientY;
-    if (t !== desktop && !t.closest(".desktop-icons")) { return; }
-    clearTimeout(pressTimer);
-    pressTimer = setTimeout(function () {
-      var menu = ctx ? null : menuFor(t);
-      if (!menu) { return; }
-      pressedAt = Date.now();
-      guardLift();
-      openCtx(menu, sx, sy, false);
-    }, 600);
-    function over(ev) {
-      if (ev.type === "pointermove" && Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 12) { return; }
-      clearTimeout(pressTimer);
-      doc.removeEventListener("pointermove", over);
-      doc.removeEventListener("pointerup", over);
-      doc.removeEventListener("pointercancel", over);
-    }
-    doc.addEventListener("pointermove", over);
-    doc.addEventListener("pointerup", over);
-    doc.addEventListener("pointercancel", over);
-  });
-
-  /* the little icon at the left of a title bar opens the window's menu */
-  on(doc, "click", function (e) {
-    var ico = e.target.closest ? e.target.closest(".title-bar > .title-icon") : null;
-    if (!ico) { return; }
-    var win = ico.closest(".window");
-    if (!win || !entry(win)) { return; }
-    e.stopPropagation();
-    var r = ico.getBoundingClientRect();
-    openCtx(windowMenu(win), r.left, r.bottom + 2, false);
-  });
-  on(window, "blur", closeCtx);
-  on(window, "resize", closeCtx);
-
-  /* ---- 8. folder views and sorting ------------------------------------------ */
+  /* ---- 7. folder views and sorting ------------------------------------------ */
 
   var pane = $(".file-pane");
   var VIEWS = ["large", "list", "details"];
@@ -1204,7 +740,7 @@
     list.forEach(function (tr) { body.appendChild(tr); });
   });
 
-  /* ---- 9. commands (anything with data-cmd) ------------------------------------ */
+  /* ---- 8. commands (anything with data-cmd) ------------------------------------ */
 
   function flash(text) {
     var s = $("#win-main .status-grow");
@@ -1216,18 +752,6 @@
 
   function command(cmd) {
     switch (cmd) {
-      case "find": openFind(); break;
-      case "find-all": openFind(searchInput ? searchInput.value.trim() : ""); break;
-      case "run": openRun(); break;
-      case "shutdown": openShutdown(); break;
-      case "display": openDisplay(); break;
-      case "welcome":      /* Run > "welcome" brings the greeting back */
-        try { window.localStorage.removeItem("cfw.welcome"); } catch (e) { /* fine */ }
-        window.location.href = "/";
-        break;
-      case "help": closeMenus(); openApp("help"); break;
-      case "about": closeMenus(); openApp("about"); break;
-      case "recycle": closeMenus(); openApp("recycle"); renderBin(); break;
       case "print": closeMenus(); window.print(); break;
       case "back": window.history.back(); break;
       case "forward": window.history.forward(); break;
@@ -1251,7 +775,8 @@
         wins.forEach(function (w) { w.el.classList.toggle("is-min", anyUp); });
         activate(anyUp ? null : topWindow());
         break;
-      default: break;
+      default:                                     /* Find, Run, Help... */
+        withPrograms(function (p) { p.run(cmd); });
     }
   }
 
@@ -1266,22 +791,24 @@
     if (e.target.closest(".menu a.menu-item")) { setTimeout(closeMenus, 0); }
   });
 
-  /* ---- 10. start-up ------------------------------------------------------------- */
-
-  reveal(doc);
+  /* ---- 9. pointer ------------------------------------------------------------------ */
 
   /* Icons open with one click, but plenty of people double-click a
      desktop. The second click of a double-click would land on whatever
      the new page put under the pointer, so a mouse click that comes
      within 0.6 s of the mouse click that opened this page is ignored.
      Fingers don't double-click, so taps are never held back. */
-  var pointerKind = "mouse", fingerDown = false;
-  on(doc, "pointerdown", function (e) { pointerKind = e.pointerType || "mouse"; fingerDown = pointerKind !== "mouse"; }, true);
-  on(doc, "pointerup", function () { fingerDown = false; }, true);
-  on(doc, "pointercancel", function () { fingerDown = false; }, true);
+  var pointer = { kind: "mouse", down: false, swallow: false };       /* shared with programs.js; down: a finger is on the screen */
+  on(doc, "pointerdown", function (e) { pointer.kind = e.pointerType || "mouse"; pointer.down = pointer.kind !== "mouse"; }, true);
+  on(doc, "pointerup", function () { pointer.down = false; }, true);
+  on(doc, "pointercancel", function () { pointer.down = false; }, true);
+  /* the click that ends a drag or a press-and-hold isn't a click */
+  on(doc, "click", function (e) {
+    if (pointer.swallow) { pointer.swallow = false; e.preventDefault(); e.stopPropagation(); }
+  }, true);
   on(doc, "click", function (e) {
     if (!e.target.closest || !e.target.closest("a[href], [data-cmd]")) { return; }
-    if ((e.pointerType || pointerKind) !== "mouse") { store("session", "cfw.click", "0"); return; }
+    if ((e.pointerType || pointer.kind) !== "mouse") { store("session", "cfw.click", "0"); return; }
     var last = Number(store("session", "cfw.click") || 0), now = Date.now();
     if (now - last < 600 && store("session", "cfw.clickpage") !== window.location.pathname) {
       e.preventDefault();
@@ -1292,6 +819,31 @@
     store("session", "cfw.clickpage", window.location.pathname);
   }, true);
 
+  /* The desktop, its icons, the taskbar and title bars have menus of their
+     own, on a right click or a press and hold. programs.js makes them; if
+     it isn't here yet, this holds the browser's own menu back and passes
+     the press on. */
+  function hasMenu(t) {
+    if (!t || !t.closest) { return false; }
+    if (t === desktop || t.closest(".desktop-icons, #start-button, .task-btn")) { return true; }
+    if (t.closest(".title-bar")) { return !t.closest(".title-controls"); }
+    return !!t.closest(".taskbar") && !t.closest(".task-search, .ql-btn, .tray-btn");
+  }
+  on(doc, "contextmenu", function (e) {
+    if (window.CFPrograms || !hasMenu(e.target)) { return; }
+    e.preventDefault();
+    var press = { target: e.target, clientX: e.clientX, clientY: e.clientY };
+    withPrograms(function (p) { p.context(press); });
+  });
+  on(doc, "pointerdown", function (e) {
+    if (window.CFPrograms || e.pointerType === "mouse" || !e.target.closest) { return; }
+    if (e.target !== desktop && !e.target.closest(".desktop-icons")) { return; }
+    var press = { target: e.target, clientX: e.clientX, clientY: e.clientY, at: Date.now() };
+    setTimeout(function () { if (pointer.down) { withPrograms(function (p) { p.hold(press); }); } }, 200);      /* a tap is over by now */
+  });
+
+  /* ---- 10. start-up ------------------------------------------------------------- */
+
   /* Phones: keep the desktop glued to the part of the screen you can
      see. When the on-screen keyboard opens, a phone browser may shrink
      the page, pan it, or leave it sized for a screen that is now half
@@ -1299,10 +851,14 @@
      small screens the body is sized and placed to match it (--vvh and
      --vvt, used by "Small screens" in win98.css). Pinch-zooming is left
      alone. */
-  var vv = window.visualViewport;
+  var vv = window.visualViewport, fitted = "";
   function fitViewport() {
-    var rootStyle = doc.documentElement.style;
-    if (!vv || !small.matches || Math.abs(vv.scale - 1) > 0.02) {
+    var rootStyle = doc.documentElement.style, fit = small.matches && Math.abs(vv.scale - 1) < 0.02 ? vv.height + "px " + vv.offsetTop + "px" : "";
+    if (fit === fitted) { return; }
+    /* the stylesheet's own size is right until something covers part of the screen */
+    if (!fitted && !vv.offsetTop && Math.abs(doc.body.getBoundingClientRect().height - vv.height) < 1) { return; }
+    fitted = fit;
+    if (!fit) {
       rootStyle.removeProperty("--vvh");
       rootStyle.removeProperty("--vvt");
       return;
@@ -1378,14 +934,38 @@
     }
   }
 
-  /* On a phone a lab's table of contents can fill two screens before the
-     write-up starts: fold it shut (one tap opens it). */
-  if (small.matches) { $$("details.toc[open]").forEach(function (t) { t.open = false; }); }
+  /* On a phone a table of contents can fill two screens before the
+     write-up starts, so it starts shut (one tap opens it). The stylesheet
+     already draws it shut; this makes it so. */
+  $$("details.toc[open]").forEach(function (t) { if (small.matches) { t.open = false; } t.classList.add("is-ready"); });
+
+  /* remember this note for Start > Documents */
+  var heading = $(".doc h1");
+  if (heading && /^\/(notes|homelab)\//.test(window.location.pathname)) {
+    store("local", "cfw.docs", JSON.stringify([[window.location.pathname, heading.textContent.trim()]].concat(lastRead().filter(function (d) {
+      return d[0] !== window.location.pathname;
+    })).slice(0, 8)));
+  }
+
+  $$("[data-wizard-label]").forEach(function (el) { el.textContent = "Wizard tips: " + (store("local", "cfw.wizard.off") === "1" ? "off" : "on"); });
 
   /* a long address shows its end (where you are), not its start */
   var addr = $(".address-path");
   if (addr) { addr.scrollLeft = addr.scrollWidth; }
 
-  /* for the page scripts (games) that want to open a window or a message */
-  window.CFDesktop = { open: openApp, message: message, command: command, register: register, closeMenus: closeMenus, small: small, scale: scale };
+  /* For programs.js, and for the games that want to open a window or show
+     a message. */
+  window.CFDesktop = {
+    open: function (name) { withPrograms(function (p) { p.open(name); }); },
+    message: function (text, title, iconName) { withPrograms(function (p) { p.message(text, title, iconName); }); },
+    command: command, register: register, closeMenus: closeMenus, small: small, scale: scale,
+    $: $, $$: $$, on: on, store: store, esc: esc, icon: icon, pointer: pointer, desktop: desktop,
+    wins: wins, entry: entry, activate: activate, minimize: minimize, restore: restore, sizable: sizable, toggleMax: toggleMax, closeWindow: closeWindow,
+    toggleStart: toggleStart, syncChecks: syncChecks,
+    setMenu: function (el, from) { closeCtx(); ctx = el; ctxFrom = from; },
+    search: {
+      kinds: KINDS, index: loadIndex, inside: loadWords, text: loadText, ready: function () { return textReady; },
+      words: words, pagesWith: pagesWith, named: named, rank: rank, query: query, mark: mark, snippet: snippet, at: at, input: searchInput
+    }
+  };
 })();

@@ -1,0 +1,5 @@
+{{- /* A map as text, a line for each key (keys: true) or each value, in the
+       order of the keys. Used by search-index.html: building the lines in
+       a slice takes four times as long. */ -}}
+{{- range $k, $v := .map }}{{ cond $.keys $k $v | safeHTML }}
+{{ end -}}

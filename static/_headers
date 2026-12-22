@@ -2,10 +2,13 @@
 # Docs: https://developers.cloudflare.com/pages/configuration/headers/
 #
 # The CSP is strict: scripts and fetch() only from this origin (that
-# covers the desktop script and its /index.json search index), styles and images
+# covers the desktop scripts and the search index), styles and images
 # only from this origin, nothing loaded from anywhere else. The
 # <script type="application/ld+json"> SEO blocks are inert data and are
 # not affected by script-src.
+#
+# Speculation-Rules points at a small file that tells Chrome and Edge to
+# fetch a page while the pointer rests on its link, so it opens at once.
 #
 # manifest-src and worker-src are for the DVD Tracker (/tools/dvds/):
 # its web app manifest (Add to Home Screen) and its offline service
@@ -27,6 +30,11 @@
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Resource-Policy: same-origin
   X-Permitted-Cross-Domain-Policies: none
+  Speculation-Rules: "/speculation-rules.json"
+
+/speculation-rules.json
+  Content-Type: application/speculationrules+json
+  Cache-Control: public, max-age=604800
 
 # The DOS games (pages under /games/) run in an emulator
 # that is WebAssembly inside a web worker. That needs two things the
@@ -44,14 +52,32 @@
   Cache-Control: public, max-age=31536000, immutable
 /js/*
   Cache-Control: public, max-age=31536000, immutable
+/icons/*
+  Cache-Control: public, max-age=31536000, immutable
+/images/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+/search/*
+  Cache-Control: public, max-age=31536000, immutable
+  X-Robots-Tag: noindex
+/notes/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+/homelab/*.webp
+  Cache-Control: public, max-age=31536000, immutable
 # Self-hosted fonts carry their version in the file name.
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Desktop icons, the DOS emulator and games, and the original shareware
-# archives keep their file names; a week is plenty.
-/icons/*
-  Cache-Control: public, max-age=604800
+# The plain-text copies of the notes are for AI assistants. Search results
+# should show the pages themselves.
+/llms.txt
+  X-Robots-Tag: noindex
+/*/llms-full.txt
+  X-Robots-Tag: noindex
+/llms-full.txt
+  X-Robots-Tag: noindex
+
+# The DOS emulator and games, and the original shareware archives keep
+# their file names; a week is plenty.
 /dos/*
   Cache-Control: public, max-age=604800
 /downloads/*

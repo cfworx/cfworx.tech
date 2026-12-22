@@ -7,8 +7,6 @@ description: "My DVD and Blu-ray collection with instant search: type a title in
 # Standalone page with its own look: layouts/tools/dvds.html.
 # The collection itself lives in data/dvds.yaml.
 layout: dvds
-# A personal list, so it stays out of the sitemap (and the page
-# carries a noindex tag).
-sitemap:
-  disable: true
+# A personal list: keep it out of search engines and the sitemap.
+noindex: true
 ---

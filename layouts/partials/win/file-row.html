@@ -15,7 +15,7 @@
   {{- $icon = $icon | default "doc" }}{{ $type = $type | default "Text Document" -}}
 {{- end }}
 <tr>
-  <td class="f-name"><a href="{{ .RelPermalink }}"><img class="i16" src="/icons/{{ $icon }}-16.png" alt="" width="16" height="16"><img class="i32" src="/icons/{{ $icon }}-32.png" alt="" width="32" height="32" loading="lazy"><span>{{ .Title }}</span></a></td>
+  <td class="f-name"><a href="{{ .RelPermalink }}"><i class="ic i-{{ $icon }}"></i><span>{{ .Title }}</span></a></td>
   {{- if $folder }}
   {{- $n := len .RegularPagesRecursive }}{{ $w := .Params.countword | default "note" }}
   <td class="f-size" data-sort="{{ $n }}">{{ $n }} {{ $w }}{{ if ne $n 1 }}s{{ end }}</td>

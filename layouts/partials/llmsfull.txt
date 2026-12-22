@@ -1,0 +1,11 @@
+{{- /* Notes as one Markdown file, oldest first (the order a course runs
+       in). Input: a slice of pages. Pictures get full addresses. */ -}}
+{{- range . }}
+---
+
+# {{ .Title }}
+
+{{ .Permalink }} ({{ .Date.Format "2006-01-02" }})
+
+{{ .RawContent | replaceRE `\]\(/` (printf "](%s" site.Home.Permalink) | strings.TrimSuffix "\n" | safeHTML }}
+{{ end -}}

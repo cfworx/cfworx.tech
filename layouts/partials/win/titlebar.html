@@ -1,17 +1,17 @@
-{{- /* A window's title bar. Input: dict with title, icon (name in
-       /icons/), close (where the X goes; default the desktop).
-       Minimize and maximize ship hidden: desktop.js reveals them. The X
-       is a plain link, so it works with JavaScript off. Programs (the
+{{- /* A window's title bar. Input: dict with title, icon (a name from
+       scripts/win98/make_icons.py), close (where the X goes; default the
+       desktop). Minimize and maximize need JavaScript (class js). The X
+       is a plain link, so it works without. Programs (the
        tools, the games) pass exit: desktop.js then sends their X back
        to wherever the program was opened from. Windows that desktop.js
        opens on top of a page (Find, Run, Help...) pass inpage: their X
        is a button that just closes them. */ -}}
 <div class="title-bar">
-  <img class="title-icon" src="/icons/{{ .icon | default "doc" }}-16.png" alt="" width="16" height="16">
+  <i class="title-icon ic i-{{ .icon | default "doc" }}"></i>
   <span class="title-text">{{ .title }}</span>
   <span class="title-controls">
-    <button type="button" class="tb-btn tb-min" data-win="min" aria-label="Minimize" title="Minimize" hidden></button>
-    <button type="button" class="tb-btn tb-max" data-win="max" aria-label="Maximize" title="Maximize" hidden></button>
+    <button type="button" class="tb-btn tb-min js" data-win="min" aria-label="Minimize" title="Minimize"></button>
+    <button type="button" class="tb-btn tb-max js" data-win="max" aria-label="Maximize" title="Maximize"></button>
     {{- if .inpage }}
     <button type="button" class="tb-btn tb-close" data-win="close" aria-label="Close" title="Close"></button>
     {{- else }}

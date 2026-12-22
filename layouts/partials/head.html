@@ -1,17 +1,43 @@
-{{- /* Metadata, the one stylesheet, and the desktop script. Pages add
-       their own scripts through `scripts` in front matter (the practice
-       tools and the games). Everything is same-origin: the site's
+{{- /* Metadata, the stylesheet and the desktop script. Pages add their own
+       scripts through `scripts` in front matter (the practice tools and
+       the games). Everything is same-origin: the site's
        Content-Security-Policy allows nothing else. */ -}}
+{{- $a := partialCached "assets.html" . }}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-{{- $isPost := and .IsPage (ne .Section "") }}
-{{- $title := printf "%s · %s" .Title site.Title }}
-{{- if .IsHome }}{{ $title = printf "%s - %s" site.Title site.Params.tagline }}{{ end }}
+{{- $isPost := in (slice "notes" "homelab") .Section | and .IsPage }}
+{{- $title := partial "title.html" . }}
 <title>{{ $title }}</title>
 {{- $desc := partial "meta-desc.html" . }}
 <meta name="description" content="{{ $desc }}">
 <meta name="author" content="{{ site.Params.author }}">
+{{- if partial "noindex.html" . }}
+<meta name="robots" content="noindex">
+{{- end }}
 <link rel="canonical" href="{{ .Permalink }}">
+{{- /* Cloudflare turns these two into Early Hints: the browser starts on
+       them before the page itself has arrived. */}}
+<link rel="preload" href="{{ $a.site }}" as="style">
+<link rel="preload" href="{{ $a.icons }}" as="image">
+<script src="{{ $a.display }}"{{ if .IsHome }} data-boot="{{ $a.boot }}"{{ end }}></script>
+<link rel="stylesheet" href="{{ $a.site }}">
+{{- if eq .Section "games" }}
+<link rel="stylesheet" href="{{ $a.games }}">
+{{- end }}
+{{- if and $isPost (in .Content "class=\"chroma\"") }}
+<link rel="stylesheet" href="{{ $a.chroma }}">
+{{- end }}
+<script src="{{ $a.desktop }}" data-programs="{{ $a.programs }}" data-programs-css="{{ $a.programsCSS }}" data-search="{{ partialCached "search-index.html" . }}" defer></script>
+{{- if and $isPost (or (in .Content "<figure class=\"term") (in .Content "<picture")) }}
+<script src="{{ $a.note }}" defer></script>
+{{- end }}
+{{- with .Params.scripts }}
+{{- $page := slice }}
+{{- range . }}{{ with resources.Get (printf "js/%s" .) }}{{ $page = $page | append (. | js.Build (dict "minify" true "target" "es2018") | fingerprint "md5") }}{{ end }}{{ end }}
+{{- range $page }}
+<script src="{{ .RelPermalink }}" defer></script>
+{{- end }}
+{{- end }}
 <meta property="og:site_name" content="{{ site.Title }}">
 <meta property="og:title" content="{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }}{{ end }}">
 <meta property="og:description" content="{{ $desc }}">
@@ -24,56 +50,11 @@
 {{- if $isPost }}
 <meta property="article:published_time" content="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
 <meta property="article:modified_time" content="{{ .Lastmod.Format "2006-01-02T15:04:05Z07:00" }}">
-<meta property="article:section" content="{{ .Parent.Title }}">
 {{- end }}
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }}{{ end }}">
-<meta name="twitter:description" content="{{ $desc }}">
-<meta name="twitter:image" content="{{ "og-card.png" | absURL }}">
 <meta name="theme-color" content="#c0c0c0">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-{{- /* Guarded with `with`/`if` so a build never dies if an asset file is
-       momentarily missing. */ -}}
-{{- with resources.Get "js/display.js" }}
-{{- $js := . | fingerprint }}
-<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}"></script>
-{{- end }}
-{{- $win := resources.Get "css/win98.css" }}
-{{- $content := resources.Get "css/content.css" }}
-{{- $chroma := resources.Get "css/chroma.css" }}
-{{- if and $win $content $chroma }}
-{{- $css := slice $win $content $chroma | resources.Concat "css/site.css" | fingerprint }}
-<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
-{{- end }}
-{{- with resources.Get "js/desktop.js" }}
-{{- $js := . | fingerprint }}
-<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
-{{- end }}
-{{- with resources.Get "js/wizard.js" }}
-{{- $js := . | fingerprint }}
-<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
-{{- end }}
-{{- with resources.Get "js/extras.js" }}
-{{- $js := . | fingerprint }}
-<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
-{{- end }}
-{{- if .IsPage }}
-{{- with resources.Get "js/lightbox.js" }}
-{{- $js := . | fingerprint }}
-<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
-{{- end }}
-{{- with resources.Get "js/codecopy.js" }}
-{{- $js := . | fingerprint }}
-<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
-{{- end }}
-{{- end }}
-{{- range .Params.scripts }}
-{{- with resources.Get (printf "js/%s" .) }}
-{{- $js := . | fingerprint }}
-<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
-{{- end }}
-{{- end }}
 {{- partial "jsonld.html" . }}

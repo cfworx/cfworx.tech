@@ -1,0 +1,61 @@
+{{- /* What the taskbar search reads (assets/js/desktop.js), built from the
+       site on every build. Returns the address of the first file.
+
+       1. A small list of everything you can open: every note, lab, tool,
+          game, folder and desktop icon, with its name, its folder and any
+          extra words to match on (`keys:` in front matter). Fetched when
+          the search box is first used, so names are found at once.
+       2. The words, for searching inside pages: every word used anywhere,
+          and the pages it is on (0 is the first page in the list).
+       3. The text of each page, a file apiece, fetched only for the few
+          results on show, to quote from.
+
+       "kind" is note | lab | tool | game | folder | app. Called with
+       partialCached: once per build. */ -}}
+{{- $kinds := dict "notes" "note" "homelab" "lab" "tools" "tool" "games" "game" -}}
+{{- $items := slice -}}
+{{- $pages := newScratch -}}
+{{- range $n, $page := where site.RegularPages "Section" "ne" "" -}}
+  {{- $icon := .Params.icon | default "doc" -}}
+  {{- if eq .Section "tools" }}{{ $icon = printf "tool-%s" (.Params.icon | default "cli") }}{{ end -}}
+  {{- if and (eq .Section "games") (not .Params.icon) }}{{ $icon = "dosgame" }}{{ end -}}
+  {{- $folder := slice -}}
+  {{- range .Ancestors.Reverse }}{{ if not .IsHome }}{{ $folder = $folder | append .Title }}{{ end }}{{ end -}}
+  {{- $item := dict
+        "title" .Title
+        "url" .RelPermalink
+        "date" (.Date.Format "2006-01-02")
+        "kind" (index $kinds .Section | default "note")
+        "icon" $icon
+        "folder" (delimit $folder "\\") -}}
+  {{- with .Params.keys }}{{ $item = merge $item (dict "keys" .) }}{{ end -}}
+  {{- with trim (.Plain | htmlUnescape | replaceRE `\s+` " ") " " -}}
+    {{- $file := resources.FromString (printf "search/%s.txt" (substr (md5 .) 0 8)) . -}}
+    {{- $item = merge $item (dict "text" $file.RelPermalink) -}}
+    {{- $here := printf " %d" $n -}}
+    {{- range uniq (findRE `[\pL\pN](?:\S*[\pL\pN])?` (lower .)) }}{{ $pages.Add . $here }}{{ end -}}
+  {{- end -}}
+  {{- $items = $items | append $item -}}
+{{- end -}}
+{{- range where site.Pages "Kind" "section" -}}
+  {{- $folder := slice -}}
+  {{- range .Ancestors.Reverse }}{{ if not .IsHome }}{{ $folder = $folder | append .Title }}{{ end }}{{ end -}}
+  {{- $items = $items | append (dict
+        "title" .Title
+        "url" .RelPermalink
+        "kind" "folder"
+        "icon" "folder"
+        "folder" (delimit $folder "\\")
+        "keys" (delimit (slice (.Params.course | default "") (or .Params.blurb .Description "")) " ")) -}}
+{{- end -}}
+{{- range partial "desktop-items.html" . -}}
+  {{- $item := dict "title" .label "kind" "app" "icon" .icon "folder" "Desktop" "keys" .keys -}}
+  {{- with .url }}{{ $item = merge $item (dict "url" .) }}{{ end -}}
+  {{- with .app }}{{ $item = merge $item (dict "app" .) }}{{ end -}}
+  {{- if .ext }}{{ $item = merge $item (dict "ext" true) }}{{ end -}}
+  {{- $items = $items | append $item -}}
+{{- end -}}
+{{- $items = $items | append (dict "title" "Help" "app" "help" "kind" "app" "icon" "help" "folder" "Desktop" "keys" "about contact how to") -}}
+{{- $words := dict "words" (partial "lines.txt" (dict "map" $pages.Values "keys" true)) "pages" (partial "lines.txt" (dict "map" $pages.Values "keys" false)) | jsonify | resources.FromString "search/words.json" | fingerprint "md5" -}}
+{{- $index := dict "items" $items "words" $words.RelPermalink | jsonify | resources.FromString "search/index.json" | fingerprint "md5" -}}
+{{- return $index.RelPermalink -}}

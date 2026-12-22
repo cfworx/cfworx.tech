@@ -1,8 +1,10 @@
-{{- /* Windows that desktop.js opens on top of any page: Find, Run, Display
-       Properties, Help, About, Shut Down, Recycle Bin, an icon's
-       Properties and the message box. They sit in inert <template>
-       elements until asked for. Text that is only true with a mouse
-       carries class desk-only; text for phones carries small-only. */ -}}
+{{- /* Windows that open on top of any page: Find, Run, Display Properties,
+       Help, About, Shut Down, Recycle Bin, an icon's Properties and the
+       message box, plus the menus of Explorer's menu bar. None of this is
+       in the pages themselves: partials/assets.html packs it into
+       programs.js, which is fetched the first time something needs it.
+       Text that is only true with a mouse carries class desk-only; text
+       for phones carries small-only. */ -}}
 <template id="tpl-find">
   <div class="window win-find" data-task="Find: All Files" data-icon="find">
     {{ partial "win/titlebar.html" (dict "title" "Find: All Files" "icon" "find" "inpage" true) }}
@@ -29,7 +31,7 @@
           <button type="submit" class="btn btn-default">Find Now</button>
           <button type="button" class="btn" disabled>Stop</button>
           <button type="button" class="btn" data-find="new">New Search</button>
-          <img class="find-glass" src="/icons/find-32.png" alt="" width="32" height="32">
+          <i class="find-glass ic lg i-find"></i>
         </div>
       </form>
       <div class="find-results field-box" tabindex="0">
@@ -48,7 +50,7 @@
     {{ partial "win/titlebar.html" (dict "title" "Run" "icon" "run" "inpage" true) }}
     <form class="win-body dialog-body" id="run-form">
       <div class="msg">
-        <img src="/icons/run-32.png" alt="" width="32" height="32">
+        <i class="ic lg i-run"></i>
         <p>Type the name of a program, folder, or note, and CFWorx will open it for you.</p>
       </div>
       <p class="run-row"><label for="run-input"><u>O</u>pen:</label><input id="run-input" class="field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></p>
@@ -66,7 +68,7 @@
     {{ partial "win/titlebar.html" (dict "title" "Shut Down CFWorx" "icon" "shutdown" "inpage" true) }}
     <form class="win-body dialog-body" id="shutdown-form">
       <div class="msg">
-        <img src="/icons/shutdown-32.png" alt="" width="32" height="32">
+        <i class="ic lg i-shutdown"></i>
         <fieldset class="plain">
           <legend>What do you want the computer to do?</legend>
           <label class="radio"><input type="radio" name="sd" value="standby"><span>Stand by</span></label>
@@ -121,7 +123,7 @@
       </div>
       <div class="tab-panel" id="display-size" role="tabpanel" aria-labelledby="display-tab-size" data-panel="size" hidden>
         <div class="msg">
-          <img src="/icons/computer-32.png" alt="" width="32" height="32">
+          <i class="ic lg i-computer"></i>
           <p>Choose how big the desktop is drawn. Auto picks a size to suit your screen.</p>
         </div>
         <fieldset class="group-box">
@@ -147,14 +149,14 @@
   <div class="window win-help" data-task="CFWorx Help" data-icon="help">
     {{ partial "win/titlebar.html" (dict "title" "CFWorx Help" "icon" "help" "inpage" true) }}
     <div class="win-body help-body field-box" tabindex="0">
-      <h2><img src="/icons/help-32.png" alt="" width="32" height="32">Getting around</h2>
+      <h2><i class="ic lg i-help"></i>Getting around</h2>
       <p>{{ site.Params.description }} It's dressed up as a late-90s desktop, but every note is still an ordinary page with its own address.</p>
       <h3>Finding a note</h3>
       <ul>
         <li><b>Search</b> on the taskbar looks through every note, lab, tool and game as you type.<span class="desk-only"> Press <kbd>/</kbd> to jump to it.</span></li>
         <li><b>Start &gt; Find</b> opens the full search window, where you can search by name, by text inside, or one folder at a time.</li>
         <li><b>IT Notes</b> on the desktop opens the notes as folders: Networking, Security, Cloud and so on.<span class="desk-only"> The folder tree is on the left.</span></li>
-        <li><b>Start &gt; Documents</b> lists the newest notes.</li>
+        <li><b>Start &gt; Documents</b> has every course, and the notes you opened last.</li>
       </ul>
       <h3>Windows</h3>
       <ul>
@@ -183,7 +185,7 @@
         </ul>
       </div>
       <h3>Contact</h3>
-      <p>&copy; {{ now.Year }} CFWorx &middot; <a href="https://github.com/cfworx" target="_blank" rel="noopener noreferrer">GitHub</a> &middot; <a href="mailto:{{ site.Params.email }}">{{ site.Params.email }}</a></p>
+      <p>&copy; {{ now.Year }} CFWorx &middot; <a href="{{ site.Params.github }}" target="_blank" rel="noopener noreferrer">GitHub</a> &middot; <a href="mailto:{{ site.Params.email }}">{{ site.Params.email }}</a></p>
     </div>
     <p class="dialog-buttons help-buttons"><button type="button" class="btn btn-default" data-win="close">OK</button></p>
   </div>
@@ -197,7 +199,7 @@
         <img class="wizard" src="/images/wizard-still.png" alt="" width="80" height="72">
         <div>
           <p><b>CFWorx 98</b><br>{{ site.Params.tagline }}</p>
-          <p>Built with Hugo, one hand-written stylesheet and a little JavaScript. No trackers, nothing loaded from anywhere else.</p>
+          <p>Built with Hugo, hand-written CSS and a little JavaScript. No trackers, nothing loaded from anywhere else.</p>
           <p>This product is licensed to:<br><b>Visitor</b></p>
           <hr>
           <p class="about-stats">Notes and labs on file: <b>{{ len (where site.RegularPages "Section" "in" (slice "notes" "homelab")) }}</b><br>System resources: <b>98% free</b></p>
@@ -226,7 +228,7 @@
       <p class="tabs"><span class="tab">General</span></p>
       <div class="tab-panel">
         <div class="props-head">
-          <img class="props-icon" src="/icons/doc-32.png" alt="" width="32" height="32">
+          <i class="props-icon ic lg i-doc"></i>
           <p class="props-name field"></p>
         </div>
         <dl class="props-list">
@@ -245,7 +247,7 @@
     {{ partial "win/titlebar.html" (dict "title" "CFWorx" "icon" "error" "inpage" true) }}
     <div class="win-body dialog-body">
       <div class="msg">
-        <img class="msg-icon" src="/icons/error-32.png" alt="" width="32" height="32">
+        <i class="msg-icon ic lg i-error"></i>
         <p class="msg-text"></p>
       </div>
       <p class="dialog-buttons"><button type="button" class="btn btn-default" data-win="close">OK</button></p>
@@ -257,3 +259,52 @@
   <p>It's now safe to turn off<br>your computer.</p>
   <button type="button" class="shutdown-wake">Click anywhere to turn it back on</button>
 </div>
+
+{{- /* What is in an Explorer window's menu bar. programs.js puts each list
+       under its button. data-docs / data-folders: only works on a document
+       / in a folder. data-up: gets the address of the toolbar's Up. */}}
+<template id="tpl-menus">
+  <ul class="menu" data-for="file" hidden>
+    <li><button type="button" class="menu-item" data-cmd="print" data-docs>Print...</button></li>
+    <li class="sep"></li>
+    <li><a class="menu-item" href="/">Close</a></li>
+  </ul>
+  <ul class="menu" data-for="edit" hidden>
+    <li><button type="button" class="menu-item" data-cmd="copy-link">Copy Link</button></li>
+    <li><button type="button" class="menu-item" data-cmd="select-all">Select All</button></li>
+  </ul>
+  <ul class="menu" data-for="view" hidden>
+    <li><button type="button" class="menu-item" data-cmd="view-large" data-check="view" data-folders>Large Icons</button></li>
+    <li><button type="button" class="menu-item" data-cmd="view-list" data-check="view" data-folders>List</button></li>
+    <li><button type="button" class="menu-item" data-cmd="view-details" data-check="view" data-folders>Details</button></li>
+    <li class="sep"></li>
+    <li><button type="button" class="menu-item" data-cmd="refresh">Refresh</button></li>
+  </ul>
+  <ul class="menu" data-for="go" hidden>
+    <li><button type="button" class="menu-item" data-cmd="back">Back</button></li>
+    <li><button type="button" class="menu-item" data-cmd="forward">Forward</button></li>
+    <li><a class="menu-item" data-up href="/">Up One Level</a></li>
+    <li class="sep"></li>
+    <li><a class="menu-item" href="/">Desktop</a></li>
+    <li><a class="menu-item" href="/explorer/">Explorer</a></li>
+    <li><a class="menu-item" href="/computer/">My Computer</a></li>
+    <li class="sep"></li>
+    <li><button type="button" class="menu-item" data-cmd="find">Search...</button></li>
+  </ul>
+  <ul class="menu" data-for="favorites" hidden>
+    <li><a class="menu-item" href="/notes/">IT Notes</a></li>
+    <li><a class="menu-item" href="/homelab/">Labs</a></li>
+    <li><a class="menu-item" href="/tools/">IT Practice Tools</a></li>
+    <li><a class="menu-item" href="/games/">Games</a></li>
+    <li class="sep"></li>
+    <li><a class="menu-item" href="{{ site.Params.github }}" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+    {{- range where (partial "desktop-items.html" .) "ext" true }}
+    <li><a class="menu-item" href="{{ .url }}" target="_blank" rel="noopener{{ if not .mine }} noreferrer{{ end }}">{{ .label }}</a></li>
+    {{- end }}
+  </ul>
+  <ul class="menu" data-for="help" hidden>
+    <li><button type="button" class="menu-item" data-cmd="help">Help Topics</button></li>
+    <li class="sep"></li>
+    <li><button type="button" class="menu-item" data-cmd="about">About CFWorx 98</button></li>
+  </ul>
+</template>

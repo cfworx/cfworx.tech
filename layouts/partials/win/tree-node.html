@@ -8,7 +8,7 @@
 {{- if $n.Sections }}
 <li>
   <details{{ if $open }} open{{ end }}>
-    <summary><a href="{{ $n.RelPermalink }}"{{ if $here }} aria-current="page"{{ end }}><img src="/icons/{{ $icon }}-16.png" alt="" width="16" height="16">{{ $n.Title }}</a></summary>
+    <summary><a href="{{ $n.RelPermalink }}"{{ if $here }} aria-current="page"{{ end }}><i class="ic i-{{ $icon }}"></i>{{ $n.Title }}</a></summary>
     <ul>
       {{- range $n.Sections }}
       {{ partial "win/tree-node.html" (dict "node" . "current" $cur) }}
@@ -17,5 +17,5 @@
   </details>
 </li>
 {{- else }}
-<li class="leaf"><a href="{{ $n.RelPermalink }}"{{ if $here }} aria-current="page"{{ end }}><img src="/icons/{{ $icon }}-16.png" alt="" width="16" height="16">{{ $n.Title }}</a></li>
+<li class="leaf"><a href="{{ $n.RelPermalink }}"{{ if $here }} aria-current="page"{{ end }}><i class="ic i-{{ $icon }}"></i>{{ $n.Title }}</a></li>
 {{- end }}

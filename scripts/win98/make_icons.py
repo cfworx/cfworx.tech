@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
 """Draws the desktop's pixel-art icons (original art, classic 16-colour
-palette plus a few tints) and writes them to static/icons/ as
-<name>-32.png and <name>-16.png.
+palette plus a few tints) and packs them all into one picture, so a page
+fetches a single file instead of one per icon:
+
+  assets/icons/icons.webp   every icon at 32px, and at 16px underneath
+  assets/css/icons.css     which column each one is in
+
+In a template, <i class="ic i-notes"></i> is the small one and
+<i class="ic lg i-notes"></i> the large one (see "icons" in
+assets/css/win98.css).
 
 Run from the repo root:  python3 scripts/win98/make_icons.py
-Needs Pillow (pip install pillow). The PNGs are committed, so this only
-has to run when an icon is added or changed."""
+Needs Pillow (pip install pillow). The output is committed, so this only
+has to run when an icon is added or changed. To look at the icons one by
+one:  python3 scripts/win98/make_icons.py --preview some-folder"""
 import os, sys
 from collections import Counter
 from PIL import Image, ImageDraw
@@ -471,6 +479,74 @@ def resurgence(i):
     i.rect(15, 15, 16, 16, fill=W)
 
 
+# Cory's other sites: each one's own mark, redrawn in 32 pixels.
+
+TILE_O, TILE_OH, TILE_OD = (242, 104, 34, 255), (255, 160, 104, 255), (176, 64, 8, 255)
+TILE_R, TILE_RH, TILE_RD = (214, 54, 56, 255), (255, 136, 128, 255), (136, 16, 24, 255)
+MED_B, MED_G = (24, 88, 168, 255), (16, 112, 80, 255)
+INK, CASE, CASE_H, CASE_D = (13, 11, 11, 255), (88, 96, 104, 255), (152, 160, 168, 255), (56, 62, 70, 255)
+
+
+def tile(i, face, hi, lo):
+    i.rect(3, 3, 28, 28, fill=face, outline=K)
+    i.line([(4, 27), (4, 4), (27, 4)], hi)
+    i.line([(5, 27), (27, 27), (27, 5)], lo)
+
+
+def pixels(i, x, y, rows, fill):
+    """Rows of text as pixels: X is `fill`, anything else is left alone."""
+    for dy, row in enumerate(rows):
+        for dx, ch in enumerate(row):
+            if ch == "X": i.px(x + dx, y + dy, fill)
+
+
+@icon
+def division3(i):
+    """Division 3 Builds: the black 3 on its orange tile."""
+    tile(i, TILE_O, TILE_OH, TILE_OD)
+    pixels(i, 10, 7, [
+        "..XXXXXXXX..", ".XXXXXXXXXX.", "XXXXX..XXXXX", "XXXX....XXXX", "XXXX....XXXX", "........XXXX",
+        ".......XXXX.", "....XXXXXX..", "....XXXXXX..", "....XXXXXXX.", ".......XXXXX", "........XXXX",
+        "XXXX....XXXX", "XXXX....XXXX", "XXXXX..XXXXX", ".XXXXXXXXXX.", "..XXXXXXXX.."], INK)
+
+
+@icon
+def sod3(i):
+    """State of Decay 3 Guides: the black pine on its red tile."""
+    tile(i, TILE_R, TILE_RH, TILE_RD)
+    pixels(i, 8, 5, [
+        ".......XX.......", "......XXXX......", ".....XXXXXX.....", "....XXXXXXXX....", "...XXXXXXXXXX...",
+        ".....XXXXXX.....", "....XXXXXXXX....", "...XXXXXXXXXX...", "..XXXXXXXXXXXX..", "....XXXXXXXX....",
+        "...XXXXXXXXXX...", "..XXXXXXXXXXXX..", ".XXXXXXXXXXXXXX.", "XXXXXXXXXXXXXXXX", ".......XX.......",
+        "......XXXX......", "......XXXX......", "......XXXX......", "......XXXX......"], INK)
+
+
+@icon
+def inlandcare(i):
+    """Inland Care Jobs: a medical cross, sky over evergreen hills, snow line between."""
+    cross = [(10, 2), (21, 2), (21, 10), (29, 10), (29, 21), (21, 21), (21, 29), (10, 29), (10, 21), (2, 21), (2, 10), (10, 10)]
+    i.poly(cross, fill=MED_B, outline=K)
+    ridge = {2: 20, 3: 19, 4: 18, 5: 17, 6: 17, 7: 18, 8: 19, 9: 19, 10: 18, 11: 17, 12: 16, 13: 15, 14: 14, 15: 13, 16: 13,
+             17: 14, 18: 15, 19: 16, 20: 17, 21: 18, 22: 19, 23: 18, 24: 17, 25: 16, 26: 16, 27: 17, 28: 18, 29: 19}
+    for x, top in ridge.items():
+        for y in range(top, 30):
+            if i.im.getpixel((x, y)) == MED_B: i.px(x, y, W if y < top + 2 else MED_G)
+    i.line([(11, 9), (11, 3), (20, 3)], SKY)
+
+
+@icon
+def backup(i):
+    """Backup Power Data: a portable power station, bolt and charge bars on the front."""
+    i.rect(9, 2, 22, 8, fill=CASE, outline=K); i.rect(12, 5, 19, 8, fill=T, outline=K)      # handle
+    i.px(9, 2, T); i.px(22, 2, T); i.line([(11, 3), (20, 3)], CASE_H)
+    i.rect(6, 27, 10, 29, fill=K); i.rect(21, 27, 25, 29, fill=K)                # feet
+    i.rect(2, 8, 29, 27, fill=CASE, outline=K)
+    i.line([(3, 26), (3, 9), (28, 9)], CASE_H); i.line([(4, 26), (28, 26), (28, 10)], CASE_D)
+    i.rect(5, 11, 26, 24, fill=INK, outline=K)
+    pixels(i, 7, 12, [".....XX", "....XX.", "...XX..", "..XXX..", ".XXXXXX", "...XXX.", "...XX..", "..XX...", ".XX....", ".X....."], Y)
+    for y, w, c in ((13, 8, LG), (17, 8, LG), (21, 4, DG)): i.rect(16, y, 16 + w, y + 1, fill=c)
+
+
 @icon
 def speaker(i):
     i.poly([(4, 12), (10, 12), (17, 5), (17, 26), (10, 19), (4, 19)], fill=S, outline=K)
@@ -636,8 +712,8 @@ def g_scorch(i):
 
 
 GLYPHS = {
-    "ui-close": ["XX....XX", ".XX..XX.", "..XXXX..", "...XX...", "..XXXX..", ".XX..XX.", "XX....XX"],
-    "ui-min": ["........", "........", "........", "........", "........", "XXXXXX..", "XXXXXX.."],
+    "ui-close": ["........", "XX....XX", ".XX..XX.", "..XXXX..", "...XX...", "..XXXX..", ".XX..XX.", "XX....XX"],
+    "ui-min": ["........", "........", "........", "........", "........", "........", "XXXXXX..", "XXXXXX.."],
     "ui-max": ["XXXXXXXXX", "XXXXXXXXX", "X.......X", "X.......X", "X.......X", "X.......X", "X.......X", "XXXXXXXXX"],
     "ui-restore": ["..XXXXXX", "..XXXXXX", "..X....X", "XXXXXX.X", "XXXXXX.X", "X....XXX", "X....X..", "XXXXXX.."],
     "ui-right": ["X...", "XX..", "XXX.", "XXXX", "XXX.", "XX..", "X..."],
@@ -647,15 +723,18 @@ GLYPHS = {
     "ui-check": ["......X", ".....XX", "X...XXX", "XX.XXX.", "XXXXX..", ".XXX...", "..X...."],
     "ui-plus": ["GGGGGGGGG", "G.......G", "G...X...G", "G...X...G", "G.XXXXX.G", "G...X...G", "G...X...G", "G.......G", "GGGGGGGGG"],
     "ui-minus": ["GGGGGGGGG", "G.......G", "G.......G", "G.......G", "G.XXXXX.G", "G.......G", "G.......G", "G.......G", "GGGGGGGGG"],
-    "ui-grip": ["...........W", "..........WG", ".........WGG", "........W...", ".......WG..W", "......WGG.WG", ".....W...WGG", "....WG..W...", "...WGG.WG..W", "..W...WGG.WG", ".WG..W...WGG", "WGG.WGG.WGG."],
 }
 GLYPH_FILL = {"X": K, "G": G, "W": W, "R": R, ".": T, "S": S, "Y": Y}
 
 
-def glyphs(out):
+def glyphs():
+    """The little marks on buttons: name -> picture ("-w" is the white twin)."""
+    out = {}
     for name, rows in GLYPHS.items():
         w = max(len(r) for r in rows)
         for suffix, swap in (("", None), ("-w", W)):
+            if suffix and name not in ("ui-right", "ui-check"):
+                continue
             im = Image.new("RGBA", (w, len(rows)), T)
             for y, row in enumerate(rows):
                 for x, ch in enumerate(row):
@@ -663,9 +742,8 @@ def glyphs(out):
                     if swap and ch == "X": c = swap
                     if ch == "." and name in ("ui-plus", "ui-minus") and 0 < x < 8 and 0 < y < 8: c = W
                     im.putpixel((x, y), c)
-            if suffix and name not in ("ui-right", "ui-down", "ui-check", "ui-left", "ui-up"):
-                continue
-            im.save(os.path.join(out, name + suffix + ".png"), optimize=True)
+            out[name + suffix] = im
+    return out
 
 
 def downsample(im):
@@ -688,8 +766,54 @@ def downsample(im):
 
 
 # Line art doesn't survive being halved, so these 16px icons are drawn by
-# hand (K black, Y yellow, R red, W white, O orange, D dark slate, . clear).
+# hand (K black, Y yellow, R red, W white, O orange, D dark slate, . clear;
+# small() below has the rest of the letters).
 SMALL = {
+    "computer": [
+        "................", "..KKKKKKKKKKKK..", "..KWWWWWWWWWSK..", "..KWKKKKKKKKGK..",
+        "..KWKCCttttKGK..", "..KWKCtttttKGK..", "..KWKttttttKGK..", "..KWKttttttKGK..",
+        "..KWKKKKKKKKGK..", "..KSGGGGGGGGGK..", "..KKKKKKKKKKKK..", ".....KSSSSK.....",
+        ".KKKKKKKKKKKKKK.", ".KWgWWWWWKKKKSK.", ".KSGGGGGGGGGGGK.", ".KKKKKKKKKKKKKK."],
+    "labs": [
+        "................", ".KKKKKKKKKKKKKK.", ".KWWWWWWWWWWWWK.", ".KWKKKKKSSgSgSK.",
+        ".KSGGGGGGGGGGGK.", ".KKKKKKKKKKKKKK.", ".KWWWWWWWWWWWWK.", ".KWKKKKKSSgSYSK.",
+        ".KSGGGGGGGGGGGK.", ".KKKKKKKKKKKKKK.", ".KWWWWWWWWWWWWK.", ".KWKKKKKSSgSgSK.",
+        ".KSGGGGGGGGGGGK.", ".KKKKKKKKKKKKKK.", "................", "................"],
+    "tool-cli": [
+        "................", "KKKKKKKKKKKKKKKK", "KWWWWWWWWWWWWWSK", "KWNNNNNNNNNNSNGK",
+        "KWKKKKKKKKKKKKGK", "KWKgKKKKKKKKKKGK", "KWKKgKKKKKKKKKGK", "KWKKKgKKKKKKKKGK",
+        "KWKKgKKKKKKKKKGK", "KWKgKKgggKKKKKGK", "KWKKKKKKKKKKKKGK", "KWKGGGGGKKKKKKGK",
+        "KWKKKKKKKKKKKKGK", "KSGGGGGGGGGGGGGK", "KKKKKKKKKKKKKKKK", "................"],
+    "tool-binary": [
+        "................", "GKKKKKKKKKKKKKKG", "KKKgKKgggKKgKKKK", "KKggKKgKgKggKKKK",
+        "KKKgKKgKgKKgKKKK", "KKKgKKgKgKKgKKKK", "KKgggKgggKgggKKK", "KKKKKKKKKKKKKKKK",
+        "KKeeeKKeKKeeeKKK", "KKeKeKeeKKeKeKKK", "KKeKeKKeKKeKeKKK", "KKeKeKKeKKeKeKKK",
+        "KKeeeKeeeKeeeKKK", "KKKKKKKKKKKKKKKK", "GKKKKKKKKKKKKKKG", "................"],
+    "tool-port": [
+        "................", "KKKKKKKKKKKKKKKK", "KWWWWWWWWWWWWWSK", "KWSSSSSSSSSSSSGK",
+        "KWSKKKKKKKKKKSGK", "KWSKYKYKYKYKKSGK", "KWSKYKYKYKYKKSGK", "KWSKKKKKKKKKKSGK",
+        "KWSKKKKKKKKKKSGK", "KWSSSKKKKKKSSSGK", "KWSSSKKKKKKSSSGK", "KWSSSSSSSSSSSSGK",
+        "KWgSSSSSSSSSSOGK", "KSGGGGGGGGGGGGGK", "KKKKKKKKKKKKKKKK", "................"],
+    "tool-subnet": [
+        "................", "KKKKKKKKKKKKKKKK", "KUUUUUUKKCCCCCCK", "KUUUUWUKKCCCCCCK",
+        "KUUUWUUKKCCCCCCK", "KUUWUUUKKCCCCCCK", "KUWUUUUKKCCCCCCK", "KKKKKKKKKKKKKKKK",
+        "KKKKKKKKKKKKKKKK", "KggggggKKYYYYYYK", "KggggggKKYYYYKYK", "KggggggKKYYYKYYK",
+        "KggggggKKYYKYYYK", "KggggggKKYKYYYYK", "KKKKKKKKKKKKKKKK", "................"],
+    "ski": [
+        ".......WW.......", "......RRRR......", ".....KRRRRK.....", ".....KKKKKK.....",
+        ".....KCKKCK.....", ".....KFFFFK.....", "...KKUUUUUUKK...", "..KUUUUYYUUUUK..",
+        "..KUKUUYYUUKUK..", "..KKKUUYYUUKKK..", "..G.KNNNNNNK.G..", "..G.KNNKKNNK.G..",
+        ".G..KNNKKNNK..G.", ".G..KRRKKRRK..G.", ".G.KRRK..KRRK.G.", "G..KKK....KKK..G"],
+    "programs": [
+        "................", "................", "KKKKKKKKKKKKKKKK", "KNNNNNNNNNNNNSNK",
+        "KWWWWWWWWWWWWWWK", "KWRRRWYYYWgggWWK", "KWRRRWYYYWgggWWK", "KWRRRWYYYWgggWWK",
+        "KWWWWWWWWWWWWWWK", "KWCCCWMMMWUUUWWK", "KWCCCWMMMWUUUWWK", "KWCCCWMMMWUUUWWK",
+        "KWWWWWWWWWWWWWWK", "KKKKKKKKKKKKKKKK", "................", "................"],
+    "views": [
+        "................", "................", "KKKKKKKKKKKKKKKK", "KNNNNNNNNNNNNSNK",
+        "KWWWWWWWWWWWWWWK", "KWYYWKKKKKKKKWWK", "KWWWWWWWWWWWWWWK", "KWYYWKKKKKKWWWWK",
+        "KWWWWWWWWWWWWWWK", "KWYYWKKKKKKKWWWK", "KWWWWWWWWWWWWWWK", "KWYYWKKKKKWWWWWK",
+        "KWWWWWWWWWWWWWWK", "KKKKKKKKKKKKKKKK", "................", "................"],
     "speaker": [
         "................", "................", "........K.......", ".......KK.......",
         "......KYK..K....", "..KKKKYYK...K...", "..KYYYYYK.K..K..", "..KYYYYYK..K.K..",
@@ -700,6 +824,26 @@ SMALL = {
         ".KDDDOOOOOODDDK.", ".KDDODDDDDDODDK.", ".KDDODDDDDDODDK.", ".KOOODDWWDDOOOK.",
         ".KOOODDWWDDOOOK.", ".KDDODDDDDDODDK.", ".KDDODDDDDDODDK.", ".KDDDOOOOOODDDK.",
         ".KDDDDDOODDDDDK.", ".KDDDDDOODDDDDK.", ".KKKKKKKKKKKKKK.", "................"],
+    "division3": [
+        "................", ".KKKKKKKKKKKKKK.", ".KooooooooooooK.", ".KoOOOIIIIOOOqK.",
+        ".KoOOIIIIIIOOqK.", ".KoOOIIOOIIOOqK.", ".KoOOOOOOIIOOqK.", ".KoOOOOIIIOOOqK.",
+        ".KoOOOOIIIOOOqK.", ".KoOOOOOOIIOOqK.", ".KoOOIIOOIIOOqK.", ".KoOOIIIIIIOOqK.",
+        ".KoOOOIIIIOOOqK.", ".KqqqqqqqqqqqqK.", ".KKKKKKKKKKKKKK.", "................"],
+    "sod3": [
+        "................", ".KKKKKKKKKKKKKK.", ".KppppppppppppK.", ".KpPPPPIIPPPPdK.",
+        ".KpPPPIIIIPPPdK.", ".KpPPIIIIIIPPdK.", ".KpPPPIIIIPPPdK.", ".KpPPIIIIIIPPdK.",
+        ".KpPIIIIIIIIPdK.", ".KpPPIIIIIIPPdK.", ".KpPIIIIIIIIPdK.", ".KpIIIIIIIIIIdK.",
+        ".KpPPPPIIPPPPdK.", ".KdddddIIdddddK.", ".KKKKKKKKKKKKKK.", "................"],
+    "inlandcare": [
+        "....KKKKKKKK....", "....KBBBBBBK....", "....KBBBBBBK....", "....KBBBBBBK....",
+        "KKKKKBBBBBBKKKKK", "KBBBBBBBBBBBBBBK", "KBBBBBBWWBBBBBBK", "KBBBBBWWWWBBBWBK",
+        "KBWWBWWEEWWBWWWK", "KWWWWWEEEEWWWEWK", "KWEEWEEEEEEWEEEK", "KKKKKEEEEEEKKKKK",
+        "....KEEEEEEK....", "....KEEEEEEK....", "....KEEEEEEK....", "....KKKKKKKK...."],
+    "backup": [
+        "................", ".....KKKKKK.....", "....KK....KK....", "....K......K....",
+        "KKKKKKKKKKKKKKKK", "KccccccccccccccK", "KcIIIYYIIIIIIIhK", "KcIIYYIIggggIIhK",
+        "KcIYYYYIIIIIIIhK", "KcIIIYYIggggIIhK", "KcIIYYIIIIIIIIhK", "KcIIYIIIeeIIIIhK",
+        "KchhhhhhhhhhhhhK", "KKKKKKKKKKKKKKKK", "..KKK......KKK..", "................"],
     "speaker-off": [
         "................", "................", "........K.......", ".......KK.......",
         "......KYK.......", "..KKKKYYK.R...R.", "..KYYYYYK..R.R..", "..KYYYYYK...R...",
@@ -710,24 +854,64 @@ SMALL = {
 
 def small(rows):
     im = Image.new("RGBA", (16, 16), T)
-    fill = dict(GLYPH_FILL, K=K, O=ORANGE, D=(40, 40, 48, 255))
+    fill = dict(GLYPH_FILL, K=K, O=ORANGE, D=(40, 40, 48, 255), N=DB, U=B, C=C, M=M, t=DC, F=SKIN,
+                I=INK, B=MED_B, E=MED_G, g=LG, e=DG, c=CASE_H, h=CASE_D,
+                P=TILE_R, p=TILE_RH, d=TILE_RD, o=TILE_OH, q=TILE_OD)
+    if any("o" in r for r in rows): fill["O"] = TILE_O        # an orange tile, not the reticle's orange
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
             im.putpixel((x, y), fill[ch])
     return im
 
 
+# ---- the sheet ----
+# One column per icon, STEP wide: the 32px drawing at (PAD, PAD), the 16px
+# one at (PAD, ROW16). Marks sit in the 16px row of columns of their own.
+# Everything is a multiple of 4 with clear space around it, so an icon
+# still lands on whole pixels, and never shows a neighbour's edge, when
+# the desktop is drawn at 75%, 125%, 150% or 175%. The same numbers are in
+# "icons" in assets/css/win98.css.
+STEP, PAD, ROW16, HEIGHT = 40, 4, 40, 60
+
+
 def main():
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "static", "icons")
-    if len(sys.argv) > 1: out = sys.argv[1]
-    os.makedirs(out, exist_ok=True)
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    big, little = {}, {}
     for name, fn in sorted(ICONS.items()):
         i = Icon(); fn(i)
-        i.im.save(os.path.join(out, name + "-32.png"), optimize=True)
-        im16 = small(SMALL[name]) if name in SMALL else downsample(i.im)
-        im16.save(os.path.join(out, name + "-16.png"), optimize=True)
-    glyphs(out)
-    print(len(ICONS), "icons +", len(GLYPHS), "glyphs ->", os.path.normpath(out))
+        big[name] = i.im
+        little[name] = small(SMALL[name]) if name in SMALL else downsample(i.im)
+    marks = glyphs()
+
+    if sys.argv[1:2] == ["--preview"]:
+        out = sys.argv[2]
+        os.makedirs(out, exist_ok=True)
+        for name in big:
+            big[name].save(os.path.join(out, name + "-32.png")); little[name].save(os.path.join(out, name + "-16.png"))
+        for name, im in marks.items(): im.save(os.path.join(out, name + ".png"))
+        print(len(big), "icons +", len(marks), "marks ->", out)
+        return
+
+    sheet = Image.new("RGBA", (STEP * (len(big) + len(marks)), HEIGHT), T)
+    css = ["/* Written by scripts/win98/make_icons.py: the column of each icon in",
+           "   assets/icons/icons.webp. Don't edit this by hand. */"]
+    for n, name in enumerate(big):
+        sheet.paste(big[name], (n * STEP + PAD, PAD))
+        sheet.paste(little[name], (n * STEP + PAD, ROW16))
+        css.append(".i-%s { --x: %d; }" % (name, n))
+    css.append(":root {")
+    for n, (name, im) in enumerate(marks.items(), len(big)):
+        sheet.paste(im, (n * STEP + PAD, ROW16))
+        css.append("  --%s: %d;" % (name, n))
+    css.append("}")
+
+    os.makedirs(os.path.join(root, "assets", "icons"), exist_ok=True)
+    sheet.save(os.path.join(root, "assets", "icons", "icons.webp"), lossless=True, quality=100, method=6)
+    # a <select> can't show one icon out of a sheet, so its arrow is a file of its own
+    marks["ui-down"].save(os.path.join(root, "assets", "icons", "select-arrow.png"), optimize=True)
+    with open(os.path.join(root, "assets", "css", "icons.css"), "w", newline="\n") as f:
+        f.write("\n".join(css) + "\n")
+    print(len(big), "icons +", len(marks), "marks -> assets/icons/icons.webp, assets/css/icons.css")
 
 
 if __name__ == "__main__":

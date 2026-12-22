@@ -1,0 +1,13 @@
+{{ printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+{{- /* Every page search engines may show, with the day it last really
+       changed (a folder: its newest note). partials/noindex.html says
+       which pages stay out. */}}
+{{- range .Data.Pages }}
+{{- if and .Permalink (not (partial "noindex.html" .)) }}
+{{- $d := .Lastmod }}
+{{- if .IsNode }}{{ range .RegularPagesRecursive }}{{ if gt .Lastmod $d }}{{ $d = .Lastmod }}{{ end }}{{ end }}{{ end }}
+<url><loc>{{ .Permalink }}</loc>{{ if not $d.IsZero }}<lastmod>{{ $d.Format "2006-01-02T15:04:05-07:00" | safeHTML }}</lastmod>{{ end }}</url>
+{{- end }}
+{{- end }}
+</urlset>

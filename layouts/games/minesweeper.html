@@ -5,7 +5,7 @@
 {{ define "main" }}
 <div class="window win-app win-mines" id="win-main" data-task="Minesweeper" data-icon="mine">
   {{ partial "win/titlebar.html" (dict "title" "Minesweeper" "icon" "mine" "exit" true) }}
-  <div class="menu-bar" hidden>
+  <div class="menu-bar js">
     <div class="menu-wrap">
       <button type="button" class="menu-btn" aria-haspopup="true" aria-expanded="false"><u>G</u>ame</button>
       <ul class="menu" hidden>

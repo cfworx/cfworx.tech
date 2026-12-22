@@ -113,10 +113,10 @@
   .doc h2::after, .doc h3::after { display: none; }
 }
 
-/* ---- table of contents (lab posts) ----------------------------------------
-   Native <details>, open by default, built by Hugo from the ## and ###
-   headings (see [markup.tableOfContents] in hugo.toml). Same triangle
-   marker as the home-page post groups. */
+/* ---- table of contents (labs and long notes) ------------------------------
+   Native <details>, open by default on a desktop and shut on a phone,
+   built by Hugo from the ## and ### headings (see
+   [markup.tableOfContents] in hugo.toml). */
 
 .toc {
   width: fit-content;
@@ -191,6 +191,7 @@ code {
   border: 1px solid var(--box-border);
   border-radius: 2px;
   padding: 0.06em 0.3em;
+  overflow-wrap: anywhere;      /* a long path or cmdlet wraps instead of pushing a phone's page sideways */
 }
 pre code {
   font-size: 1em;
@@ -303,10 +304,9 @@ pre code {
   image-rendering: pixelated;
 }
 
-/* ---- image lightbox (lightbox.js) -------------------------------------- */
+/* ---- image lightbox (note.js) ------------------------------------------ */
 
-.doc a:has(> img) { cursor: zoom-in; }
-
+.js .doc img:not(.gif-icon) { cursor: zoom-in; }
 
 .lightbox {
   position: fixed;
@@ -376,7 +376,7 @@ body.lightbox-open { overflow: hidden; }
   border-top: 1px solid var(--rule);
   font: 0.85rem var(--sans);
 }
-.post-nav .older { margin-left: auto; text-align: right; }
+.post-nav .next { margin-left: auto; text-align: right; }
 
 /* ---- practice tools (/tools/*) ------------------------------------------------
    A program window: the question sits in a group box, the answer goes
@@ -385,7 +385,6 @@ body.lightbox-open { overflow: hidden; }
 
 .tool { font-size: 13px; line-height: 1.45; }
 .tool-header { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
-.tool-header img { flex: none; width: 32px; height: 32px; }
 .tool-header h1 { margin: 0; font: bold 18px/1.2 var(--ui-font); }
 .tool-header .post-meta { margin: 2px 0 0; font: inherit; color: #404040; }
 .tool code {
@@ -411,7 +410,21 @@ body.lightbox-open { overflow: hidden; }
 .quiz-feedback.no { color: var(--bad); }
 .quiz-feedback code { white-space: nowrap; font-size: 14px; }
 
+/* the cheat sheet: a "more >>" button that unfolds the dialog */
+.cheat { margin: 0 0 8px; }
+.cheat > summary { width: fit-content; list-style: none; -webkit-user-select: none; user-select: none; }
+.cheat > summary::-webkit-details-marker { display: none; }
+.cheat > summary::after { content: "\00a0>>"; }
+.cheat[open] > summary::after { content: "\00a0<<"; }
+.cheat-body { margin-top: 8px; padding: 2px 14px; background: var(--window); box-shadow: var(--sunken); }
+.cheat-body.doc { max-width: none; font-size: 14px; }
+.cheat th, .cheat td { padding: 3px 14px 3px 0; line-height: 1.45; }
+.cheat table code { padding: 0; border: 0; background: none; box-shadow: none; white-space: nowrap; }
+
 @media (max-width: 700px), (pointer: coarse) and (max-width: 960px) {
+  /* drawn shut until desktop.js has really shut it, so the text below doesn't jump */
+  .js .toc[open]:not(.is-ready) > :not(summary) { display: none; }
+  .js .toc[open]:not(.is-ready) summary::before { content: "\25B8"; }
   .doc { padding: 0.2rem 0.9rem 2.5rem; font-size: 16px; }
   .post-header h1 { font-size: 1.6rem; }
   .doc h2 { font-size: 1.35rem; }
@@ -420,6 +433,11 @@ body.lightbox-open { overflow: hidden; }
   .quiz-question, .quiz-question code { font-size: 17px; }
   .quiz input[type="text"] { font-size: 17px; max-width: none; }
   .quiz-buttons .btn { flex: 1 1 auto; }
+  .cheat-body { padding: 2px 6px; }
+  .cheat-body table { font-size: 12px; }
+  .cheat table code { font-size: 11.5px; white-space: normal; }
+  .cheat th, .cheat td { padding-right: 7px; }
+  .cheat th:last-child, .cheat td:last-child { padding-right: 0; }
 }
 
 @media print {

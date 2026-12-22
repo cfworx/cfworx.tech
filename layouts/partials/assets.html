@@ -1,0 +1,30 @@
+{{- /* The files every page shares, minified and named after their contents,
+       so a browser can keep them for good and still gets a new one the
+       moment it changes. Returns their addresses. Called with
+       partialCached, so all of this happens once per build.
+
+       site      the stylesheet every page needs
+       programs  the pop-up windows, right-click menus, wizard and screen
+                 saver: programs.js (with the windows' HTML inside it, from
+                 partials/dialogs.html) and programs.css. desktop.js
+                 fetches the pair the first time something asks for them.
+       icons     every icon in one picture (scripts/win98/make_icons.py) */ -}}
+{{- $js := dict "minify" true "target" "es2018" -}}
+{{- $icons := resources.Get "icons/icons.webp" | fingerprint "md5" -}}
+{{- $wall := resources.GetMatch "images/wallpaper.*" | fingerprint "md5" -}}
+{{- $arrow := resources.Get "icons/select-arrow.png" | fingerprint "md5" -}}
+{{- $vars := printf ":root{--icons:url(%s);--wallpaper:url(%s);--select-arrow:url(%s)}" $icons.RelPermalink $wall.RelPermalink $arrow.RelPermalink | resources.FromString "css/vars.css" -}}
+{{- $site := slice $vars (resources.Get "css/icons.css") (resources.Get "css/win98.css") (resources.Get "css/content.css") | resources.Concat "css/site.css" | minify | fingerprint "md5" -}}
+{{- $windows := partial "dialogs.html" . | resources.FromString "programs/windows.html" | minify -}}
+{{- return (dict
+      "site"        $site.RelPermalink
+      "icons"       $icons.RelPermalink
+      "programsCSS" (resources.Get "css/programs.css" | minify | fingerprint "md5").RelPermalink
+      "games"       (resources.Get "css/games.css" | minify | fingerprint "md5").RelPermalink
+      "chroma"      (resources.Get "css/chroma.css" | minify | fingerprint "md5").RelPermalink
+      "display"     (resources.Get "js/display.js" | js.Build $js | fingerprint "md5").RelPermalink
+      "boot"        (resources.Get "js/boot.js" | js.Build $js | fingerprint "md5").RelPermalink
+      "desktop"     (resources.Get "js/desktop.js" | js.Build $js | fingerprint "md5").RelPermalink
+      "note"        (resources.Get "js/note.js" | js.Build $js | fingerprint "md5").RelPermalink
+      "programs"    (resources.Get "js/programs.js" | js.Build (merge $js (dict "params" (dict "windows" $windows.Content))) | fingerprint "md5").RelPermalink
+) -}}

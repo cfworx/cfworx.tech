@@ -17,7 +17,7 @@
     {{ partial "win/tree.html" . }}
     <main id="main" class="file-pane view-{{ $view }}" data-view="{{ $view }}" tabindex="-1">
       <header class="folder-info">
-        <img src="/icons/{{ .Params.icon | default "folder-open" }}-32.png" alt="" width="32" height="32">
+        <i class="ic lg i-{{ .Params.icon | default "folder-open" }}"></i>
         <div>
           <h1>{{ .Title }}</h1>
           {{- with or .Params.blurb .Description }}
@@ -48,7 +48,7 @@
   {{- $n := add (len $folders) (len $files) }}
   <div class="status-bar">
     <p class="status-field status-grow">{{ $n }} object(s)</p>
-    <p class="status-field status-zone"><img src="/icons/computer-16.png" alt="" width="16" height="16">My Computer</p>
+    <p class="status-field status-zone"><i class="ic i-computer"></i>My Computer</p>
   </div>
 </div>
 {{ end }}

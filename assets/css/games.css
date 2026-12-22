@@ -1,0 +1,152 @@
+/* ==========================================================================
+   cfworx.tech: the games. Loaded on the pages under /games/ only.
+   ========================================================================== */
+
+.accel { margin-left: auto; padding-left: 24px; }
+.game-body { background: var(--face); outline: 0; overflow: auto; }
+.game-note { margin: 10px; }
+.game-touchbar { display: flex; gap: 6px; padding: 6px; }
+.game-touchbar .field { flex: 1 1 auto; min-width: 0; }
+.btn[aria-pressed="true"] { box-shadow: var(--pressed); background: var(--hilight) repeating-conic-gradient(var(--face) 0% 25%, var(--hilight) 0% 50%) 0 0 / 2px 2px; }
+
+/* Minesweeper: the window hugs the board */
+.win-mines { width: auto; left: max(280px, 34%); top: max(8px, 8%); }
+.mines-canvas { display: block; image-rendering: pixelated; touch-action: manipulation; outline: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+/* Ski Run */
+.win-ski { width: min(680px, 100% - 16px); height: min(560px, 100% - 16px); left: max(8px, calc(50% - 300px)); top: max(8px, 4%); }
+.ski-body { position: relative; overflow: hidden; background: #fff; box-shadow: var(--sunken); padding: 2px; margin-top: 1px; }
+.ski-canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; outline: 0; cursor: crosshair; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+.ski-hud { position: absolute; top: 8px; right: 8px; padding: 4px 8px; background: #fff; border: 1px solid #000; white-space: pre; line-height: 1.35; pointer-events: none; }
+.ski-banner { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); margin: 0; padding: 6px 14px; background: var(--navy); color: #fff; font-weight: bold; font-size: 16px; white-space: nowrap; pointer-events: none; }
+
+/* DOS games (the shareware shelf) */
+.win-dos { width: min(668px, 100% - 16px); left: max(8px, calc(50% - 334px)); top: max(4px, 2%); }
+.win-dos.is-max .dos-body { display: flex; flex-direction: column; }
+.dos-body { overflow: auto; background: var(--face); padding: 0; outline: 0; }
+.win-dos.is-max .dos-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+/* The screen is a black box; the picture in it is always 4:3 and as
+   large as fits (the cq units are the box's own size), so the game is
+   never stretched, whatever shape the window is. */
+.dos-screen {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; aspect-ratio: 4 / 3; max-height: var(--dos-max, calc(var(--full-h) - 190px));
+  margin: 1px auto 0; padding: 2px;
+  background: #000; box-shadow: var(--sunken);
+  container-type: size;
+}
+.win-dos.is-max .dos-screen { flex: 1 1 auto; max-height: none; aspect-ratio: auto; min-height: 0; }
+.dos-screen canvas { display: block; width: 100%; height: 100%; object-fit: fill; image-rendering: pixelated; outline: 0; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@supports (width: 1cqw) {
+  .dos-screen canvas { width: min(100cqw, 100cqh * 4 / 3); height: min(100cqh, 100cqw * 3 / 4); }
+}
+.dos-stage:fullscreen { display: flex; flex-direction: column; background: #000; }
+.dos-stage:fullscreen .dos-screen { flex: 1 1 auto; min-height: 0; max-height: none; aspect-ratio: auto; margin: 0; padding: 0; box-shadow: none; }
+.dos-stage:-webkit-full-screen { display: flex; flex-direction: column; background: #000; }
+.dos-stage:-webkit-full-screen .dos-screen { flex: 1 1 auto; min-height: 0; max-height: none; aspect-ratio: auto; margin: 0; padding: 0; box-shadow: none; }
+.dos-cover {
+  position: absolute; inset: 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 12px;
+  background: #000; color: #c0c0c0; text-align: center;
+  font: 16px/1.4 "Courier New", "Liberation Mono", monospace;
+}
+.dos-cover p { margin: 0; }
+.dos-cover .dos-prompt { color: #fff; }
+.dos-cover .dos-prompt::after { content: "_"; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.dos-progress { width: min(260px, 80%); height: 16px; background: #000; box-shadow: var(--sunken); padding: 3px; }
+.dos-progress span { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--navy) 0 8px, transparent 8px 10px); }
+.dos-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 6px 4px; }
+.dos-bar .dos-spacer { flex: 1 1 auto; }
+.dos-info { padding: 2px 10px 8px; font-size: 13px; line-height: 1.45; }
+.dos-info h1 { margin: 6px 0 2px; font: bold 16px/1.2 var(--ui-font); }
+.dos-info p { margin: 4px 0; }
+.dos-info a { color: #00f; }
+.dos-info dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 6px 0; }
+.dos-info dt { color: #404040; }
+.dos-info dd { margin: 0; }
+.touch-only { display: none; }
+@media (pointer: coarse) { dt.touch-only, dd.touch-only { display: block; } }
+
+/* The on-screen pad for touch screens (dosplayer.js shows it): small
+   keys in a row, a direction pad on the left, action buttons on the
+   right. Under the picture when the phone is upright; either side of
+   it when the phone is on its side (further down). */
+.dos-pad {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "keys keys keys" "left . right";
+  align-items: center;
+  gap: 10px 6px;
+  padding: 8px 10px 10px;
+  background: var(--face);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.pad-keys { grid-area: keys; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.pad-left { grid-area: left; display: flex; }
+.pad-right { grid-area: right; display: grid; grid-template-columns: repeat(2, minmax(0, 78px)); gap: 8px; }
+.pad-right.pad-one { display: flex; }
+.pad-key, .pad-btn, .pad-dpad { touch-action: none; }
+.btn.pad-key { min-width: 50px; min-height: 36px; --bp: 9px; }
+.btn.pad-btn { min-width: 0; min-height: 62px; --bp: 4px; font-weight: bold; }
+.btn.pad-wide { width: 150px; min-height: 100px; }
+.pad-key.is-on, .pad-btn.is-on { box-shadow: var(--pressed); }
+.pad-dpad { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: 162px; max-width: 100%; aspect-ratio: 1; }
+.pad-dpad span { display: grid; place-items: center; background: var(--face); box-shadow: var(--raised); pointer-events: none; }
+.pad-dpad .d-up { grid-area: 1 / 2; --mark: var(--ui-up); }
+.pad-dpad .d-left { grid-area: 2 / 1; --mark: var(--ui-left); }
+.pad-dpad .d-mid { grid-area: 2 / 2; box-shadow: none; }
+.pad-dpad .d-right { grid-area: 2 / 3; --mark: var(--ui-right); }
+.pad-dpad .d-down { grid-area: 3 / 2; --mark: var(--ui-down); }
+/* the arrows, at three times their drawn size */
+.pad-dpad span::before { content: ""; width: 21px; height: 12px; background: var(--icons) calc(var(--mark) * -120px - 12px) -120px / auto 180px no-repeat; image-rendering: pixelated; }
+.pad-dpad .d-left::before, .pad-dpad .d-right::before { width: 12px; height: 21px; }
+.pad-dpad .d-mid::before { content: none; }
+.pad-dpad .is-on { box-shadow: var(--pressed); }
+.pad-dpad .is-on::before { transform: translate(1px, 1px); }
+.dos-stage:fullscreen .dos-pad { background: #000; }
+.dos-stage:-webkit-full-screen .dos-pad { background: #000; }
+
+/* the speaker in the taskbar tray (game pages) */
+.tray-btn { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: 0; background: none; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) { .dos-cover .dos-prompt::after { animation: none; } }
+
+@media (max-width: 700px), (pointer: coarse) and (max-width: 960px) {
+  .game-touchbar .field, .game-touchbar .btn { min-height: 40px; }
+  .mines-canvas { margin: 8px auto 0; }
+  .dos-screen { max-height: calc(var(--vvh, var(--full-h)) * 0.56); margin-top: 0; }
+  .dos-info { font-size: 15px; }
+  .btn.pad-key { min-height: 40px; }
+  .tray-btn { width: 30px; height: 30px; }
+  .tray-btn .ic { --k: 1.25px; image-rendering: auto; }
+}
+
+/* A phone on its side: the picture fills the height and the pad sits
+   either side of it, small keys above the direction pad. */
+@media (pointer: coarse) and (max-width: 960px) and (orientation: landscape) {
+  .dos-stage.has-pad {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: "keys screen right" "left screen right";
+    height: 100%;
+    background: var(--face);
+  }
+  .has-pad .dos-pad { display: contents; }
+  .has-pad .dos-screen { grid-area: screen; width: auto; height: 100%; max-height: none; aspect-ratio: 4 / 3; margin: 0; }
+  .has-pad .pad-keys { grid-area: keys; align-self: start; padding: 5px 4px 0; gap: 4px; }
+  .has-pad .pad-left { grid-area: left; align-self: end; justify-content: center; padding: 6px 6px 8px; }
+  .has-pad .pad-right { grid-area: right; align-self: end; justify-content: center; padding: 6px 6px 8px; }
+  .has-pad .pad-dpad { width: min(162px, 100%); }
+  .has-pad .btn.pad-wide { width: min(150px, 100%); min-height: clamp(84px, 30vh, 120px); }
+  .has-pad .btn.pad-key { min-width: 34px; min-height: 32px; --bp: 6px; font-size: 12px; }
+  .has-pad .btn.pad-btn { --bp: 2px; font-size: 13px; }
+  .dos-stage.has-pad:fullscreen { background: #000; }
+  .dos-stage.has-pad:fullscreen .dos-screen { flex: none; aspect-ratio: 4 / 3; }
+  .dos-stage.has-pad:-webkit-full-screen { background: #000; }
+  .dos-stage.has-pad:-webkit-full-screen .dos-screen { flex: none; aspect-ratio: 4 / 3; }
+}

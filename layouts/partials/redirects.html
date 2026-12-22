@@ -1,0 +1,13 @@
+{{- /* Writes /_redirects for Cloudflare Pages: every old address (`aliases:`
+       in front matter) goes to the page that has it now, with a 301. Each
+       is listed with and without its last slash. Called once, by the home
+       page. Pages allows 2,000 of these lines. */ -}}
+{{- $lines := slice -}}
+{{- range $p := where site.Pages "Params.aliases" "ne" nil -}}
+  {{- range $p.Params.aliases -}}
+    {{- $old := strings.TrimSuffix "/" . -}}
+    {{- $lines = $lines | append (printf "%s/ %s 301" $old $p.RelPermalink) (printf "%s %s 301" $old $p.RelPermalink) -}}
+  {{- end -}}
+{{- end -}}
+{{- if gt (len $lines) 2000 }}{{ warnf "%d redirects: Cloudflare Pages reads only the first 2000" (len $lines) }}{{ end -}}
+{{- (printf "%s\n" (delimit (sort (uniq $lines)) "\n") | resources.FromString "_redirects").Publish -}}

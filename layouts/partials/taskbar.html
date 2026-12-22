@@ -3,18 +3,18 @@
        JavaScript, Start is a link to Explorer, which lists
        everything. */ -}}
 <footer class="taskbar" id="taskbar">
-  <a class="start-button" id="start-button" href="/explorer/" role="button" aria-haspopup="true" aria-expanded="false" aria-controls="start-menu"><img src="/icons/start-16.png" alt="" width="16" height="16"><b>Start</b></a>
+  <a class="start-button" id="start-button" href="/explorer/" role="button" aria-haspopup="true" aria-expanded="false" aria-controls="start-menu"><i class="ic i-start"></i><b>Start</b></a>
   <div class="quick-launch">
-    <a class="ql-btn" href="/explorer/" title="Explorer"><img src="/icons/explorer-16.png" alt="Explorer" width="16" height="16"></a>
+    <a class="ql-btn" href="/explorer/" title="Explorer" aria-label="Explorer"><i class="ic i-explorer"></i></a>
   </div>
   <div class="task-buttons" id="task-buttons"></div>
-  <form class="task-search" id="task-search" role="search" hidden>
+  <form class="task-search js" id="task-search" role="search">
     <label class="visually-hidden" for="task-search-input">Search notes, tools and games</label>
-    <img src="/icons/find-16.png" alt="" width="16" height="16">
-    <input id="task-search-input" type="search" placeholder="Search" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="search-pop" aria-expanded="false">
+    <i class="ic i-find"></i>
+    <input id="task-search-input" type="search" placeholder="Search" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-controls="search-pop">
   </form>
   <div class="tray">
-    <time class="clock" id="clock"></time>
+    <span class="clock" id="clock"></span>
   </div>
 </footer>
 <div class="search-pop menu" id="search-pop" hidden></div>

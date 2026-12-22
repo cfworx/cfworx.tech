@@ -3,7 +3,8 @@
        page lists its scripts in front matter (quiz-engine.js + its own
        data/checking script, see partials/head.html), and the engine
        reveals and runs the quiz. The ids are what quiz-engine.js looks
-       for, so keep them as they are.
+       for, so keep them as they are. What a tool's Markdown file says
+       becomes its cheat sheet, folded away under the question.
        No JS -> the <noscript> note below explains what the page needs. */}}
 {{ define "bodyclass" }}page page-app{{ end }}
 {{ define "main" }}
@@ -13,13 +14,12 @@
   <main id="main" class="win-body app-body" tabindex="-1">
     <article class="tool">
       <header class="tool-header">
-        <img src="/icons/{{ $icon }}-32.png" alt="" width="32" height="32">
+        <i class="ic lg i-{{ $icon }}"></i>
         <div>
           <h1>{{ .Title }}</h1>
           <p class="post-meta">in <a href="{{ .Parent.RelPermalink }}">{{ .Parent.Title }}</a></p>
         </div>
       </header>
-      {{ .Content }}
 
       <div class="quiz" id="quiz" hidden>
         <p class="quiz-progress" id="quiz-progress"></p>
@@ -45,6 +45,14 @@
         run right here in your browser. Nothing is fetched and nothing
         leaves the page.</p>
       </noscript>
+      {{- with .Content }}
+      <details class="cheat">
+        <summary class="btn">Cheat sheet</summary>
+        <div class="cheat-body doc">
+        {{ . }}
+        </div>
+      </details>
+      {{- end }}
     </article>
   </main>
   <div class="status-bar">

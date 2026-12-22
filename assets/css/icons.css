@@ -1,0 +1,76 @@
+/* Written by scripts/win98/make_icons.py: the column of each icon in
+   assets/icons/icons.webp. Don't edit this by hand. */
+.i-back { --x: 0; }
+.i-backup { --x: 1; }
+.i-computer { --x: 2; }
+.i-desktop { --x: 3; }
+.i-division3 { --x: 4; }
+.i-doc { --x: 5; }
+.i-documents { --x: 6; }
+.i-dosgame { --x: 7; }
+.i-dvd { --x: 8; }
+.i-error { --x: 9; }
+.i-explorer { --x: 10; }
+.i-favorites { --x: 11; }
+.i-find { --x: 12; }
+.i-floppy { --x: 13; }
+.i-folder { --x: 14; }
+.i-folder-open { --x: 15; }
+.i-forward { --x: 16; }
+.i-g-blood { --x: 17; }
+.i-g-descent { --x: 18; }
+.i-g-doom { --x: 19; }
+.i-g-duke { --x: 20; }
+.i-g-heretic { --x: 21; }
+.i-g-pinball { --x: 22; }
+.i-g-scorch { --x: 23; }
+.i-g-wolf { --x: 24; }
+.i-games { --x: 25; }
+.i-globe { --x: 26; }
+.i-help { --x: 27; }
+.i-home { --x: 28; }
+.i-info { --x: 29; }
+.i-inlandcare { --x: 30; }
+.i-labs { --x: 31; }
+.i-mail { --x: 32; }
+.i-mine { --x: 33; }
+.i-notepad { --x: 34; }
+.i-notes { --x: 35; }
+.i-plane { --x: 36; }
+.i-printer { --x: 37; }
+.i-programs { --x: 38; }
+.i-question { --x: 39; }
+.i-recycle { --x: 40; }
+.i-resurgence { --x: 41; }
+.i-run { --x: 42; }
+.i-shutdown { --x: 43; }
+.i-ski { --x: 44; }
+.i-sod3 { --x: 45; }
+.i-speaker { --x: 46; }
+.i-speaker-off { --x: 47; }
+.i-start { --x: 48; }
+.i-tool-binary { --x: 49; }
+.i-tool-cli { --x: 50; }
+.i-tool-ipv6 { --x: 51; }
+.i-tool-port { --x: 52; }
+.i-tool-subnet { --x: 53; }
+.i-tools { --x: 54; }
+.i-tv { --x: 55; }
+.i-up { --x: 56; }
+.i-views { --x: 57; }
+.i-warning { --x: 58; }
+:root {
+  --ui-close: 59;
+  --ui-min: 60;
+  --ui-max: 61;
+  --ui-restore: 62;
+  --ui-right: 63;
+  --ui-right-w: 64;
+  --ui-left: 65;
+  --ui-down: 66;
+  --ui-up: 67;
+  --ui-check: 68;
+  --ui-check-w: 69;
+  --ui-plus: 70;
+  --ui-minus: 71;
+}

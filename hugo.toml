@@ -14,6 +14,11 @@ enableRobotsTXT = true
 # are the organizing structure. Delete this line later if you ever want tags.
 disableKinds = ["taxonomy", "term"]
 
+# Old addresses (`aliases:` in front matter) become real 301 redirects:
+# partials/redirects.html writes them to /_redirects, which Cloudflare
+# Pages reads, instead of Hugo making a page for each one.
+disableAliases = true
+
 [params]
   # Top-level folders, in the order they appear in My Computer, in the
   # folder tree and in llms.txt. Adding one later = create
@@ -21,9 +26,11 @@ disableKinds = ["taxonomy", "term"]
   # desktop icon too, add a line to layouts/partials/desktop-items.html.)
   sectionOrder = ["notes", "homelab", "tools", "games"]
   tagline     = "Cory's Desktop"
+  hometitle   = "Cory's Desktop: IT notes, labs, practice tools and games"
   description = "Cory's corner of the web: IT notes and labs, practice tools, games, and whatever else I'm into."
   author      = "Cory"
   email       = "p3@cfworx.tech"
+  github      = "https://github.com/cfworx"
 
 [markup]
   # Table of contents for lab posts (layouts/_default/single.html):
@@ -42,12 +49,24 @@ disableKinds = ["taxonomy", "term"]
     guessSyntax = false
     lineNos     = false
 
-# The home page is also rendered as /llms.txt, /llms-full.txt and
-# /index.json (the search index).
+
+# js.Build would leave an editor settings file in assets/.
+[build]
+  noJSConfigInAssets = true
+
+# Drop comments and spare white space from the finished pages. Quotes stay:
+# the DVD Tracker's service worker looks for href="..." in its page.
+[minify]
+  minifyOutput = true
+  [minify.tdewolff.html]
+    keepQuotes = true
+
+# The home page is also rendered as /llms.txt and /llms-full.txt. Every
+# folder has an llms-full.txt too: all of its notes in one Markdown file.
 # To turn RSS on someday, add "RSS" to the home list below.
 [outputs]
-  home    = ["HTML", "LLMS", "LLMSFULL", "SearchIndex"]
-  section = ["HTML"]
+  home    = ["HTML", "LLMS", "LLMSFULL"]
+  section = ["HTML", "LLMSFULL"]
   page    = ["HTML"]
 
 [outputFormats]
@@ -59,11 +78,3 @@ disableKinds = ["taxonomy", "term"]
     mediaType   = "text/plain"
     baseName    = "llms-full"
     isPlainText = true
-  [outputFormats.SearchIndex]
-    mediaType   = "application/json"
-    baseName    = "index"
-    isPlainText = true
-
-[sitemap]
-  changefreq = "weekly"
-  priority   = 0.5

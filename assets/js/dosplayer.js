@@ -144,11 +144,10 @@
     speaker = document.createElement("button");
     speaker.type = "button";
     speaker.className = "tray-btn";
-    var img = document.createElement("img");
-    img.alt = ""; img.width = 16; img.height = 16;
-    speaker.appendChild(img);
+    var picture = document.createElement("i");
+    speaker.appendChild(picture);
     function show() {
-      img.src = "/icons/" + (muted ? "speaker-off" : "speaker") + "-16.png";
+      picture.className = "ic i-" + (muted ? "speaker-off" : "speaker");
       speaker.title = muted ? "The game's sound is off. Click to turn it on." : "The game's sound is on. Click to mute it.";
       speaker.setAttribute("aria-label", muted ? "Turn the game's sound on" : "Mute the game's sound");
       speaker.setAttribute("aria-pressed", muted ? "true" : "false");

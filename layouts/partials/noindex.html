@@ -1,0 +1,6 @@
+{{- /* Should search engines skip this page? Yes for `noindex: true` in front
+       matter, for the "not found" page (it also answers at /404), and for
+       a folder with nothing in it yet; the folder comes back by itself
+       with its first note. The same pages are left out of the sitemap and
+       llms.txt. */ -}}
+{{- return (or (default false .Params.noindex) (eq .Kind "404") (and .IsSection (eq (len .RegularPagesRecursive) 0))) -}}

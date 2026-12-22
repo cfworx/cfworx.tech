@@ -1,10 +1,12 @@
 {{- /* The desktop's icons, in the order they sit on the desktop (top to
-       bottom, then the next column). One list feeds three places: the
-       desktop itself (partials/desktop-icons.html), the Start menu and
-       the search index, so an icon added here shows up in all three.
+       bottom, then the next column). One list feeds every place: the
+       desktop itself (partials/desktop-icons.html), the Start menu, the
+       Favorites menu, Explorer and search, so an icon added here shows up
+       in all of them.
 
        url  -> an ordinary link.            app -> opens a built-in window
-       ext  -> opens in a new tab.          (see assets/js/desktop.js).
+       ext  -> opens in a new tab.          (see assets/js/programs.js).
+       mine -> one of my own sites: it gets told where the visitor came from.
        keys -> extra words the search matches on. */ -}}
 {{- return (slice
   (dict "label" "My Computer"       "icon" "computer" "url" "/computer/"        "keys" "this pc specs hardware fastfetch system properties")
@@ -15,6 +17,10 @@
   (dict "label" "DVD Tracker"       "icon" "dvd"      "url" "/tools/dvds/"      "keys" "movies blu-ray collection discs")
   (dict "label" "Planedex"          "icon" "plane"    "url" "/tools/planedex/"  "keys" "planes ads-b plane spotting aircraft")
   (dict "label" "Watch TV"          "icon" "tv"       "url" "https://spelunkr.tv/" "ext" true "keys" "spelunkr television channels")
-  (dict "label" "Resurgence Builds" "icon" "resurgence" "url" "https://resurgencebuilds.com/" "ext" true "keys" "the division resurgence builds tier list guides database game my other site")
+  (dict "label" "Resurgence Builds" "icon" "resurgence" "url" "https://resurgencebuilds.com/" "ext" true "mine" true "keys" "the division resurgence builds tier list guides database game my site")
+  (dict "label" "Division 3 Builds" "icon" "division3" "url" "https://division3builds.com/" "ext" true "mine" true "keys" "the division 3 builds news facts rumors game my site")
+  (dict "label" "State of Decay 3 Guides" "icon" "sod3" "url" "https://stateofdecay3guides.com/" "ext" true "mine" true "keys" "sod3 zombie survival guides release date game my site")
+  (dict "label" "Inland Care Jobs" "icon" "inlandcare" "url" "https://www.inlandcarejobs.com/" "ext" true "mine" true "keys" "health care jobs spokane coeur d'alene job board my site")
+  (dict "label" "Backup Power Data" "icon" "backup" "url" "https://backuppowerdata.com/" "ext" true "mine" true "keys" "portable power station battery bench test runtime calculator my site")
   (dict "label" "Recycle Bin"       "icon" "recycle"  "app" "recycle"           "keys" "trash")
 ) -}}

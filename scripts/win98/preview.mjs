@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /* Local test server that behaves like Cloudflare Pages for this site:
-   it serves the built site from public/ and applies the response
-   headers in public/_headers, including the Content-Security-Policy.
-   `hugo server` does not send those headers, so something the policy
-   would block on the live site can look fine there. This shows the
-   site the way a visitor's browser will get it.
+   it serves the built site from public/, applies the response headers
+   in public/_headers, including the Content-Security-Policy, and follows
+   the old addresses in public/_redirects. `hugo server` does neither, so
+   something the policy would block on the live site can look fine there.
+   This shows the site the way a visitor's browser will get it.
 
      hugo --gc                           # build into public/
      node scripts/win98/preview.mjs      # http://localhost:8098
@@ -70,9 +70,20 @@ function headersFor(urlPath, rules) {
   return out;
 }
 
+/* _redirects: "/old/ /new/ 301" lines, written by the build from the
+   `aliases:` in front matter */
+function redirectFor(urlPath) {
+  const file = path.join(root, "_redirects");
+  if (!fs.existsSync(file)) { return null; }
+  const hop = fs.readFileSync(file, "utf8").split(/\r?\n/).map((line) => line.trim().split(/\s+/)).find((parts) => parts[0] === urlPath && parts[1]);
+  return hop ? { location: hop[1], status: Number(hop[2] || 302) } : null;
+}
+
 http.createServer((req, res) => {
   const rules = loadRules();   /* re-read each time, so a rebuild is picked up */
   let urlPath = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  const hop = redirectFor(urlPath);
+  if (hop) { res.writeHead(hop.status, { location: hop.location }).end(); return; }
   let file = path.join(root, urlPath);
   if (!file.startsWith(root)) { res.writeHead(403).end(); return; }
   let status = 200;
@@ -83,7 +94,7 @@ http.createServer((req, res) => {
   if (!fs.existsSync(file)) { file = path.join(root, "404.html"); status = 404; }
   if (!fs.existsSync(file)) { res.writeHead(404).end("not found"); return; }
   const headers = Object.fromEntries(headersFor(urlPath, rules));
-  headers["content-type"] = TYPES[path.extname(file).toLowerCase()] || "application/octet-stream";
+  if (!headers["content-type"]) { headers["content-type"] = TYPES[path.extname(file).toLowerCase()] || "application/octet-stream"; }
   if (!headers["cache-control"]) { headers["cache-control"] = "no-cache"; }
   res.writeHead(status, headers);
   fs.createReadStream(file).pipe(res);

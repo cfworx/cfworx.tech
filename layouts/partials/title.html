@@ -1,0 +1,22 @@
+{{- /* The <title>: what the page is, where it belongs, then the site.
+       "STP operation - CCNA notes · CFWorx", "Networking labs · CFWorx".
+       `course:` in a course folder's _index.md is the short name used for
+       its notes. `titletag:` in front matter writes a title by hand.
+       The site's name is left off the end of a title that is long already. */ -}}
+{{- $t := .Title -}}
+{{- $kind := index (dict "notes" "notes" "homelab" "labs") .Section -}}
+{{- if .IsHome -}}
+  {{- $t = printf "%s - %s" site.Title site.Params.hometitle -}}
+{{- else if .Params.titletag -}}
+  {{- $t = .Params.titletag -}}
+{{- else if and .IsSection $kind -}}
+  {{- /* folders share names: there is a Networking under Notes and one under Labs */ -}}
+  {{- $t = printf "%s %s" (cond (eq .RelPermalink (printf "/%s/" .Section)) "IT" .Title) $kind -}}
+{{- else if and .IsPage (eq .Section "notes") -}}
+  {{- $course := .Parent.Params.course | default "IT" -}}
+  {{- if not (in (lower .Title) (lower $course)) }}{{ $t = printf "%s - %s notes" .Title $course }}{{ end -}}
+{{- else if and .IsPage (eq .Section "games") -}}
+  {{- $t = printf "Play %s in your browser" .Title -}}
+{{- end -}}
+{{- if and (not .IsHome) (le (len $t) 62) }}{{ $t = printf "%s · %s" $t site.Title }}{{ end -}}
+{{- return $t -}}

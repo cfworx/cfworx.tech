@@ -1,12 +1,12 @@
 {{- /* Desktop icons. Real links that open with one click, so they work
-       without JavaScript; with it, desktop.js also lets them be dragged
-       into the Recycle Bin. */ -}}
+       without JavaScript; with it, they can also be dragged into the
+       Recycle Bin (programs.js). */ -}}
 <nav class="desktop-icons" aria-label="Desktop">
   {{- range partial "desktop-items.html" . }}
   {{- if .app }}
-  <button class="dicon" type="button" data-cmd="{{ .app }}" hidden><img src="/icons/{{ .icon }}-32.png" alt="" width="32" height="32"><span>{{ .label }}</span></button>
+  <button class="dicon js" type="button" data-cmd="{{ .app }}"><i class="ic lg i-{{ .icon }}"></i><span>{{ .label }}</span></button>
   {{- else }}
-  <a class="dicon" draggable="false" href="{{ .url }}"{{ if .ext }} target="_blank" rel="noopener noreferrer"{{ end }}><img src="/icons/{{ .icon }}-32.png" alt="" width="32" height="32" draggable="false"><span>{{ .label }}</span></a>
+  <a class="dicon" draggable="false" href="{{ .url }}"{{ if .ext }} target="_blank" rel="noopener{{ if not .mine }} noreferrer{{ end }}"{{ end }}><i class="ic lg i-{{ .icon }}"></i><span>{{ .label }}</span></a>
   {{- end }}
   {{- end }}
 </nav>

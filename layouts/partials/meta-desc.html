@@ -1,8 +1,27 @@
-{{- /* Best available description for the current page, ~155 chars. */ -}}
-{{- $desc := .Description -}}
-{{- if not $desc }}{{ with .Params.blurb }}{{ $desc = . }}{{ end }}{{ end -}}
+{{- /* The description search engines show, ~155 characters. A page uses its
+       own `description:`. A folder's is usually two or three words, so
+       what is inside it gets added: "Networking study notes: 91 notes,
+       CCNA and CompTIA Network+ (Dion Training)." */ -}}
+{{- $desc := or .Description .Params.blurb "" -}}
+{{- if and .IsSection (lt (len $desc) 90) -}}
+  {{- $n := len .RegularPagesRecursive -}}
+  {{- $inside := slice -}}
+  {{- $room := sub 135 (len $desc) -}}
+  {{- $from := cond (gt (len .Sections) 0) .Sections .RegularPages -}}
+  {{- range $from -}}
+    {{- if and (or .IsPage .RegularPagesRecursive) (gt $room (len .Title)) -}}
+      {{- $inside = $inside | append .Title }}{{ $room = sub $room (add (len .Title) 2) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $n -}}
+    {{- $w := .Params.countword | default "note" -}}
+    {{- $desc = printf "%s: %d %s%s, %s." (strings.TrimSuffix "." $desc) $n $w (cond (eq $n 1) "" "s") (delimit $inside ", ") -}}
+  {{- else if and .Params.blurb (ne .Params.blurb $desc) -}}
+    {{- $desc = printf "%s: %s." $desc .Params.blurb -}}
+  {{- end -}}
+{{- end -}}
 {{- if and (not $desc) .IsPage -}}
-{{- $desc = .Summary | plainify | chomp | truncate 155 -}}
+  {{- $desc = .Summary | plainify | chomp | truncate 155 -}}
 {{- end -}}
 {{- $desc = $desc | default site.Params.description -}}
-{{- return (trim ($desc | plainify) "\n ") -}}
+{{- return (trim ($desc | plainify | htmlUnescape) "\n ") -}}

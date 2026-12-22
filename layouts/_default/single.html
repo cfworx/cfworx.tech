@@ -21,35 +21,40 @@
         </p>
         {{- end }}
       </header>
-      {{- /* Table of contents on lab posts with three or more headings.
-             Native <details>, open by default, no JS. */ -}}
-      {{- if eq .Section "homelab" }}
+      {{- /* Table of contents on labs, and on notes long enough to get lost
+             in. Native <details>; works without JavaScript. */ -}}
+      {{- if or (eq .Section "homelab") (gt .WordCount 900) }}
       {{- $toc := .TableOfContents }}
-      {{- if ge (len (findRE "<li>" $toc)) 3 }}
+      {{- if ge (len (findRE "<li>" $toc)) (cond (eq .Section "homelab") 3 5) }}
       <details class="toc" open>
         <summary>Contents</summary>
         {{ $toc }}
       </details>
       {{- end }}
       {{- end }}
-      {{ .Content }}
-      {{- if ne .Section "" }}
-      {{- if or .PrevInSection .NextInSection }}
+      {{- /* A picture right at the top is on screen from the start: don't make
+             the browser wait for the layout before fetching it. */ -}}
+      {{- $content := .Content }}
+      {{- if in (substr (string $content) 0 1200) "<img " }}
+      {{- $content = replace (string $content) ` loading="lazy" decoding="async"` ` fetchpriority="high"` 1 | safeHTML }}
+      {{- end }}
+      {{ $content }}
+      {{- if and (ne .Section "") (or .PrevInSection .NextInSection) }}
       <nav class="post-nav" aria-label="More in {{ .Parent.Title }}">
-        {{- with .NextInSection }}
-        <a class="newer" href="{{ .RelPermalink }}">&larr; newer: {{ .Title }}</a>
-        {{- end }}
+        {{- /* oldest to newest, the order a course runs in */}}
         {{- with .PrevInSection }}
-        <a class="older" href="{{ .RelPermalink }}">older: {{ .Title }} &rarr;</a>
+        <a class="prev" href="{{ .RelPermalink }}">&larr; Previous: {{ .Title }}</a>
+        {{- end }}
+        {{- with .NextInSection }}
+        <a class="next" href="{{ .RelPermalink }}">Next: {{ .Title }} &rarr;</a>
         {{- end }}
       </nav>
-      {{- end }}
       {{- end }}
     </article>
   </main>
   <div class="status-bar">
     <p class="status-field status-grow">Done</p>
-    <p class="status-field status-zone"><img src="/icons/computer-16.png" alt="" width="16" height="16">My Computer</p>
+    <p class="status-field status-zone"><i class="ic i-computer"></i>My Computer</p>
   </div>
 </div>
 {{ end }}

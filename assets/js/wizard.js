@@ -8,7 +8,7 @@
      localStorage); Start > Settings > Wizard tips turns them back on.
    - He stays out of the way while a game is being played.
 
-   Plain JavaScript, nothing fetched. desktop.js calls window.CFWizard. */
+   Part of programs.js, which calls window.CFWizard. */
 (function () {
   "use strict";
 
@@ -169,8 +169,8 @@
 
   /* ---- his schedule ------------------------------------------------------------ */
 
-  if (!get("s", "cfw.wizard.next")) { set("s", "cfw.wizard.next", String(Date.now() + 20000 + Math.random() * 20000)); }
-  var arrived = Date.now();
+  var arrived = Date.now() - performance.now();                                 /* when this page was opened, not when this file came */
+  if (!get("s", "cfw.wizard.next")) { set("s", "cfw.wizard.next", String(arrived + 20000 + Math.random() * 20000)); }
   setInterval(function () {
     if (!enabled() || document.hidden || (box && !box.hidden)) { return; }
     if (document.body.classList.contains("page-game")) { return; }            /* not during a game */
@@ -180,18 +180,17 @@
     if (Date.now() >= Number(get("s", "cfw.wizard.next") || 0)) { say(pick()); }
   }, 4000);
 
-  document.addEventListener("click", function (e) {
-    if (!e.target.closest || !e.target.closest('[data-cmd="wizard-toggle"]')) { return; }
+  /* Start > Settings > Wizard tips */
+  function toggle() {
     if (enabled()) { set("l", "cfw.wizard.off", "1"); hide(); }
     else { try { localStorage.removeItem("cfw.wizard.off"); } catch (err) { /* fine */ } say(HELLO); }
     label();
-  });
-  label();
+  }
 
   window.CFWizard = {
     say: say,
-    enabled: enabled,
-    /* called by desktop.js when an icon lands in the Recycle Bin */
+    toggle: toggle,
+    /* called by programs.js when an icon lands in the Recycle Bin */
     recycled: function (count, left) { say(left === 0 ? RECYCLE_ALL : RECYCLE[Math.min(count, RECYCLE.length) - 1], 9000); }
   };
 })();

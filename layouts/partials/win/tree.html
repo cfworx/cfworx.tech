@@ -4,9 +4,9 @@
 <aside class="tree-pane" aria-label="All Folders">
   <p class="pane-head">All Folders</p>
   <ul class="tree">
-    <li class="leaf"><a href="/"><img src="/icons/desktop-16.png" alt="" width="16" height="16">Desktop</a>
+    <li class="leaf"><a href="/"><i class="ic i-desktop"></i>Desktop</a>
       <ul>
-        <li class="leaf"><a href="/explorer/"{{ if eq $cur.RelPermalink "/explorer/" }} aria-current="page"{{ end }}><img src="/icons/explorer-16.png" alt="" width="16" height="16">CFWorx (C:)</a>
+        <li class="leaf"><a href="/explorer/"{{ if eq $cur.RelPermalink "/explorer/" }} aria-current="page"{{ end }}><i class="ic i-explorer"></i>CFWorx (C:)</a>
           <ul>
             {{- range $slug := site.Params.sectionOrder }}
             {{- with site.GetPage (printf "/%s" $slug) }}

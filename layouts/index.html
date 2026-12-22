@@ -3,6 +3,7 @@
        the top of it. */}}
 {{ define "bodyclass" }}page page-home{{ end }}
 {{ define "main" }}
+{{- partial "redirects.html" . }}
 <div class="window win-welcome" id="win-main" data-task="Welcome" data-icon="start">
   {{ partial "win/titlebar.html" (dict "title" "Welcome to CFWorx 98" "icon" "start" "inpage" true) }}
   <main id="main" class="win-body welcome-body" tabindex="-1">
@@ -24,21 +25,21 @@
       <legend>Recently added</legend>
       <ul class="recent">
         {{- range . }}
-        <li><img src="/icons/doc-16.png" alt="" width="16" height="16"><a href="{{ .RelPermalink }}">{{ .Title }}</a><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "1/2/2006" }}</time></li>
+        <li><i class="ic i-doc"></i><a href="{{ .RelPermalink }}">{{ .Title }}</a> <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "1/2/2006" }}</time></li>
         {{- end }}
       </ul>
     </fieldset>
     {{- end }}
     <p class="dialog-buttons">
       <a class="btn btn-default" href="/explorer/">Look around</a>
-      <button type="button" class="btn" data-cmd="find" hidden>Search...</button>
-      <button type="button" class="btn" data-win="close" hidden>Close</button>
+      <button type="button" class="btn js" data-cmd="find">Search...</button>
+      <button type="button" class="btn js" data-win="close">Close</button>
     </p>
   </main>
 </div>
 {{ end }}
 {{- /* The start-up screen: shown on a first visit and after Shut Down >
-       Restart (display.js decides, extras.js types it out). */}}
+       Restart (display.js decides, boot.js types it out). */}}
 {{ define "overlay" }}
 <div class="boot-screen" id="boot-screen" aria-hidden="true">
   <pre class="boot-text" id="boot-text"></pre>

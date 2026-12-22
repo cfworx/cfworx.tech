@@ -1,0 +1,4 @@
+# {{ partial "title.html" . | replaceRE " · .*$" "" }}
+
+{{ .Permalink }}
+{{ partial "llmsfull.txt" .RegularPagesRecursive.ByDate -}}

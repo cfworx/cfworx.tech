@@ -2,19 +2,31 @@
 
 > {{ site.Params.description }}
 
-CFWorx is the personal site of Cory, an IT professional. It is laid out
-like a late-90s desktop and holds the things he likes: IT study notes and
-lab write-ups (written to be re-read: clear, self-contained explanations
-of one topic at a time), practice tools, and games.
+The personal site of Cory, an IT professional, laid out like a late-90s
+desktop: study notes and lab write-ups on IT topics, practice tools for the
+CCNA, and games.
 
-## Sections
-{{ range $slug := site.Params.sectionOrder }}{{ with site.GetPage (printf "/%s" $slug) }}- [{{ .Title }}]({{ .Permalink }}){{ with or .Params.blurb .Description }}: {{ . }}{{ end }}
-{{ range .Sections }}- [{{ .Title }}]({{ .Permalink }}){{ with or .Params.blurb .Description }}: {{ . }}{{ end }}
-{{ end }}{{ end }}{{ end }}
-## Posts (newest first)
-{{ range where site.RegularPages "Section" "ne" "" }}- [{{ .Title }}]({{ .Permalink }}) ({{ .Date.Format "2006-01-02" }}){{ with .Description }}: {{ . }}{{ end }}
+Each folder below also has all of its notes in one Markdown file, at
+llms-full.txt inside the folder.
+{{ range $slug := slice "notes" "homelab" }}
+{{- range where (where site.Pages "Kind" "section") "Section" $slug }}
+{{- $pages := .RegularPages.ByDate }}
+{{- if $pages }}
+## {{ partial "title.html" . | replaceRE " · .*$" "" }}
+
+- [{{ .Title }}: all {{ len $pages }} in one file]({{ .Permalink }}llms-full.txt)
+{{- range $pages }}
+- [{{ .Title }}]({{ .Permalink }})
+{{- end }}
 {{ end }}
-## Meta
-- Contact: p3@cfworx.tech
+{{- end }}
+{{- end }}
+## Practice tools and games
+{{ range slice "tools" "games" }}{{ with site.GetPage (printf "/%s" .) }}{{ range .RegularPages.ByTitle }}{{ if not (partial "noindex.html" .) }}
+- [{{ .Title }}]({{ .Permalink }}): {{ .Description }}
+{{- end }}{{ end }}{{ end }}{{ end }}
+
+## Contact
+
+- {{ site.Params.email }}
 - [Sitemap]({{ "sitemap.xml" | absURL }})
-- [Full text of every post]({{ "llms-full.txt" | absURL }})
