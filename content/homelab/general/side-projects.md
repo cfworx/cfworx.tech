@@ -1,19 +1,20 @@
 ---
-title: "Side projects: Inland Care Jobs and Resurgence Builds"
+title: "Side projects"
 date: 2026-10-25
-description: "My two side projects: Inland Care Jobs, a free health care job board for Spokane and Coeur d'Alene, and Resurgence Builds, a Division Resurgence fan site."
+lastmod: 2026-12-22
+description: "The websites I build and run on the side: Inland Care Jobs, Resurgence Builds, Division 3 Builds, State of Decay 3 Guides, and Backup Power Data."
 draft: false
 ---
 
-Two websites I build and run on the side, outside of IT work and
-cert study.
+Websites I build and run on the side, outside of IT work and cert
+study.
 
 ## Inland Care Jobs
 
-[Inland Care Jobs](https://inlandcarejobs.com/) is a free health care
+[Inland Care Jobs](https://www.inlandcarejobs.com/) is a free health care
 job board for the Inland Northwest:
-[health care jobs in Spokane](https://inlandcarejobs.com/health-care-jobs-spokane-wa.html),
-[Coeur d'Alene](https://inlandcarejobs.com/health-care-jobs-coeur-dalene-id.html),
+[health care jobs in Spokane](https://www.inlandcarejobs.com/health-care-jobs-spokane-wa.html),
+[Coeur d'Alene](https://www.inlandcarejobs.com/health-care-jobs-coeur-dalene-id.html),
 and the smaller towns around them in eastern Washington and North
 Idaho. Caregiver, CNA, and med tech jobs up through LPNs, RNs,
 therapy, and providers.
@@ -24,7 +25,7 @@ therapy, and providers.
 - Filters for town, role, starting pay, shift, sign-on bonuses, and
   jobs that provide training.
 - A directory of local training programs, like
-  [CNA classes in Spokane and eastern Washington](https://inlandcarejobs.com/cna-classes-washington.html),
+  [CNA classes in Spokane and eastern Washington](https://www.inlandcarejobs.com/cna-classes-washington.html),
   with each program's length, cost, and format.
 - Weekly email job alerts, typical posted pay by role, and local job
   fairs.
@@ -46,3 +47,24 @@ for mobile and PC (not affiliated with Ubisoft).
   the browser.
 - Guides, patch notes, and a database of exotic weapons, weapon
   talents, gear set effects, and drop rates.
+
+## Division 3 Builds
+
+[Division 3 Builds](https://division3builds.com/) is an independent fan
+site for The Division 3 (not affiliated with Ubisoft). The game has been
+announced but not shown, so for now the site tracks what is known: every
+fact has a source and is marked confirmed, reported, or rumor. Tested
+builds start at launch.
+
+## State of Decay 3 Guides
+
+[State of Decay 3 Guides](https://stateofdecay3guides.com/) is an
+unofficial fan site for State of Decay 3, which enters PC Early Access
+on March 2, 2027. Sourced answers on platforms, co-op, crossplay, Game
+Pass, and PC specs.
+
+## Backup Power Data
+
+[Backup Power Data](https://backuppowerdata.com/) compares portable
+power stations using independent bench tests: usable capacity, AC
+efficiency, cost per watt-hour, and how long each one runs a fridge.

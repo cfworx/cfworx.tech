@@ -396,9 +396,10 @@ body.lightbox-open { overflow: hidden; }
 }
 
 .quiz { margin: 10px 0 0; }
-.quiz-progress { margin: 0 0 4px; color: #404040; }
+.js .quiz[hidden] { display: block !important; visibility: hidden; }   /* keeps its place while the questions load */
+.quiz-progress { min-height: 1.45em; margin: 0 0 4px; color: #404040; }
 .quiz .group-box { margin: 6px 0 0; padding: 8px 12px 12px; }
-.quiz-question { margin: 4px 0 12px; font-size: 15px; line-height: 1.6; }
+.quiz-question { min-height: 1.6em; margin: 4px 0 12px; font-size: 15px; line-height: 1.6; }
 .quiz-question code { white-space: nowrap; font-size: 15px; }
 /* very long chips (full IPv6 addresses, dotted-binary quads) may wrap
    on narrow screens instead of overflowing the page */
