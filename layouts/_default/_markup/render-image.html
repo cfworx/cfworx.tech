@@ -2,7 +2,8 @@
        - .gif files render as text-height inline icons (no border). If a
          "-still.png" twin exists in static/, visitors with "reduce motion"
          enabled get the still image instead of the animation.
-       - everything else gets lazy loading and async decoding. */ -}}
+       - everything else loads when it is scrolled near; see
+         partials/picture.html. */ -}}
 {{- $dest := .Destination -}}
 {{- if and (strings.HasSuffix $dest ".gif") (not (strings.HasPrefix $dest "http")) -}}
 {{- $still := replace $dest ".gif" "-still.png" -}}
@@ -12,5 +13,12 @@
 <img class="gif-icon" src="{{ $dest }}" alt="{{ .Text }}">
 {{- end -}}
 {{- else -}}
-<img src="{{ $dest }}" alt="{{ .Text }}"{{ with .Title }} title="{{ . }}"{{ end }} loading="lazy" decoding="async">
+{{- /* "/homelab/images/x.png" is images/x.png in the /homelab folder */ -}}
+{{- $folder := .Page -}}{{- $file := $dest -}}
+{{- if strings.HasPrefix $dest "/" -}}
+{{- $folder = site.GetPage (path.Dir (path.Dir $dest)) -}}{{- $file = printf "%s/%s" (path.Base (path.Dir $dest)) (path.Base $dest) -}}
+{{- end -}}
+{{- $from := false }}{{ with $folder }}{{ $from = .Resources }}{{ end -}}
+{{- $img := false }}{{ with $from }}{{ with .Get $file }}{{ $img = . }}{{ end }}{{ end -}}
+{{- partial "picture.html" (dict "src" $dest "alt" .Text "title" .Title "img" $img "from" $from "lazy" true) -}}
 {{- end -}}

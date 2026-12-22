@@ -1,0 +1,16 @@
+{{- /* A picture and, when there is one, its lighter .webp copy
+       (scripts/webp.py). Input: dict with src, alt, and optionally
+       img     the picture as a resource: gives the size, so the text
+               below doesn't jump when it arrives, and finds the copy
+       from    where to look for the copy: a page's .Resources, or
+               nothing for assets/
+       title, lazy (load it when it is scrolled near) */ -}}
+{{- $copy := false }}{{ $size := "" -}}
+{{- with .img -}}
+  {{- $size = printf ` width="%d" height="%d"` .Width .Height -}}
+  {{- $name := printf "%s.%s.webp" (strings.TrimSuffix (path.Ext .Name) .Name) (substr (md5 .Content) 0 8) -}}
+  {{- if $.from }}{{ $copy = $.from.Get $name }}{{ else }}{{ $copy = resources.Get $name }}{{ end -}}
+{{- end -}}
+{{- with $copy }}<picture><source srcset="{{ .RelPermalink }}" type="image/webp">{{ end -}}
+<img src="{{ .src }}" alt="{{ .alt }}"{{ with .title }} title="{{ . }}"{{ end }}{{ $size | safeHTMLAttr }}{{ if .lazy }} loading="lazy" decoding="async"{{ end }}>
+{{- if $copy }}</picture>{{ end -}}
